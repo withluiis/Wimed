@@ -1,0 +1,6 @@
+{
+  "name": "WiMed",
+  "description": "Trazabilidad de instrumental quirúrgico por códigos QR para garantizar la esterilización y seguridad del paciente.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
