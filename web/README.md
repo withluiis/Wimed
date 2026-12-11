@@ -43,6 +43,10 @@ La cámara del teléfono solo funciona con **HTTPS** (Vercel ya lo da) o `localh
 
 - Autenticación con Supabase Auth; las cuentas nuevas quedan **pendientes** hasta que un administrador las apruebe
   (el cargo que pide la persona al registrarse no otorga permisos).
+- Solo se pueden registrar correos de dominios autorizados (por defecto **@redsalud.cl**). Lo exige un trigger en la base
+  de datos al registrarse y al cambiar el correo; para autorizar otro dominio:
+  `insert into private.allowed_email_domains values ('otro.cl');`. La primera cuenta de administrador puede crearse con
+  otro correo promoviéndola con `supabase/seed/bootstrap_admin.sql` (el filtro solo actúa en altas y cambios de correo).
 - RLS en todas las tablas, aislamiento por centro (`center_id`), el rol `anon` no tiene acceso a nada.
 - Todas las escrituras pasan por funciones `SECURITY DEFINER` con `search_path` fijo, que validan rol, etapa y datos.
 - Historial **inmutable** (triggers): un error se corrige con un movimiento de corrección, no se borra.

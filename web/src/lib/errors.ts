@@ -35,6 +35,7 @@ const MESSAGES: Record<string, string> = {
   PROVIDER_NOT_FOUND: "No se encontró el proveedor.",
   CANNOT_CHANGE_SELF: "No puedes cambiar tu propio rol ni desactivarte.",
   USER_NOT_FOUND: "No se encontró el usuario.",
+  EMAIL_DOMAIN_NOT_ALLOWED: "Solo se aceptan correos institucionales @redsalud.cl.",
   INVALID_PREFIX: "El prefijo solo admite letras, números y guion (máx. 12).",
 };
 
@@ -68,6 +69,8 @@ export function friendlyError(err: unknown): string {
   if (e?.message?.toLowerCase().includes("failed to fetch")) return "Sin conexión con el servidor. Revisa tu internet e intenta de nuevo.";
   if (e?.message?.includes("Invalid login credentials")) return "Correo o contraseña incorrectos.";
   if (e?.message?.includes("Email not confirmed")) return "Debes confirmar tu correo antes de ingresar (revisa tu bandeja).";
+  // Supabase oculta el detalle del trigger de alta: lo más probable es el dominio del correo.
+  if (e?.message?.includes("Database error saving new user")) return "No se pudo crear la cuenta. Usa tu correo institucional @redsalud.cl.";
   if (e?.message?.includes("User already registered")) return "Ese correo ya está registrado.";
   return "No se pudo completar la acción. Intenta nuevamente.";
 }

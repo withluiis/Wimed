@@ -82,3 +82,6 @@ export const ACTION_LABELS: Record<MovementAction, string> = {
   urgent_off: "Urgencia retirada",
   return_to_provider: "Devuelta al proveedor",
 };
+
+/** Dominio de correo autorizado para registrarse (la base de datos lo exige de todas formas). */
+export const ALLOWED_EMAIL_DOMAIN = "redsalud.cl";

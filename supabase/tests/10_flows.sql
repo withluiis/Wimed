@@ -28,6 +28,18 @@ create function test.loc(p_code text) returns uuid language sql stable as
 $$ select id from public.locations where code = p_code and center_id = 'RED_SALUD_TEMUCO' $$;
 
 -- ---------------------------------------------------------------- usuarios ---
+-- Restricción de dominio de correo: solo redsalud.cl (x.cl se autoriza solo para estas pruebas).
+select test.expect_error($$insert into auth.users (id, email) values (gen_random_uuid(), 'alguien@gmail.com')$$, 'EMAIL_DOMAIN_NOT_ALLOWED');
+select test.expect_error($$insert into auth.users (id, email) values (gen_random_uuid(), 'a@b@redsalud.cl')$$, 'EMAIL_DOMAIN_NOT_ALLOWED');
+select test.expect_error($$insert into auth.users (id, email) values (gen_random_uuid(), 'x@redsalud.cl.evil.com')$$, 'EMAIL_DOMAIN_NOT_ALLOWED');
+select test.expect_error($$insert into auth.users (id, email) values (gen_random_uuid(), null)$$, 'EMAIL_DOMAIN_NOT_ALLOWED');
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c1', 'Nombre.Apellido@RedSalud.CL');
+select test.expect_error($$update auth.users set email = 'otro@gmail.com' where id = '00000000-0000-0000-0000-0000000000c1'$$, 'EMAIL_DOMAIN_NOT_ALLOWED');
+select test.assert((select count(*) = 1 from auth.users where id = '00000000-0000-0000-0000-0000000000c1'), 'correo @redsalud.cl se acepta (sin distinguir mayúsculas) y el cambio a otro dominio se rechaza');
+delete from public.profiles where id = '00000000-0000-0000-0000-0000000000c1';
+delete from auth.users where id = '00000000-0000-0000-0000-0000000000c1';
+select test.expect_error($$insert into private.allowed_email_domains values ('X.CL')$$, 'violates check constraint');
+insert into private.allowed_email_domains (domain) values ('x.cl');
 insert into auth.users (id, email, raw_user_meta_data) values
  ('00000000-0000-0000-0000-0000000000a1', 'admin@x.cl',  '{"full_name":"Ana Admin","requested_role":"admin"}'),
  ('00000000-0000-0000-0000-0000000000a2', 'ster@x.cl',   '{"full_name":"Sergio Esteril","requested_role":"esterilizacion"}'),

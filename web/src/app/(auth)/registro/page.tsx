@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Alert, Button, Field, inputClass } from "@/components/ui";
 import { friendlyError } from "@/lib/errors";
-import { ROLE_LABELS, SIGNUP_ROLES } from "@/lib/labels";
+import { ALLOWED_EMAIL_DOMAIN, ROLE_LABELS, SIGNUP_ROLES } from "@/lib/labels";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Role } from "@/lib/types";
 
@@ -21,10 +21,13 @@ export default function RegisterPage() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail.endsWith(`@${ALLOWED_EMAIL_DOMAIN}`) || cleanEmail.split("@").length !== 2)
+      return setError(`Solo se aceptan correos institucionales @${ALLOWED_EMAIL_DOMAIN}.`);
     if (password.length < 8) return setError("La contraseña debe tener al menos 8 caracteres.");
     setLoading(true);
     const { data, error } = await getSupabase().auth.signUp({
-      email: email.trim().toLowerCase(),
+      email: cleanEmail,
       password,
       // El cargo es solo una solicitud: el administrador define el rol real al aprobar.
       options: { data: { full_name: fullName.trim(), requested_role: role } },
@@ -58,8 +61,8 @@ export default function RegisterPage() {
       <Field label="Nombre completo">
         <input required minLength={2} maxLength={120} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} className={inputClass} />
       </Field>
-      <Field label="Correo">
-        <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+      <Field label="Correo institucional" hint={`Debe terminar en @${ALLOWED_EMAIL_DOMAIN}.`}>
+        <input type="email" required autoComplete="email" placeholder={`nombre@${ALLOWED_EMAIL_DOMAIN}`} value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
       </Field>
       <Field label="Contraseña" hint="Mínimo 8 caracteres.">
         <input type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
