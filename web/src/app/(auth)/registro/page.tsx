@@ -51,7 +51,12 @@ export default function RegisterPage() {
       <div className="space-y-4 text-center">
         <h2 className="text-xl font-bold text-slate-900">Solicitud enviada</h2>
         <p className="text-sm text-slate-600">
-          Revisa tu correo para confirmar la cuenta. Luego un administrador debe aprobar tu acceso antes de que puedas usar WiMed.
+          Te enviamos un correo para confirmar tu dirección. Llega de <strong className="text-slate-800">Supabase Auth</strong> con
+          el asunto <strong className="text-slate-800">«Confirm your email address»</strong> (está en inglés, es normal).
+          Si no lo ves, revisa la carpeta de spam o correo no deseado.
+        </p>
+        <p className="text-sm text-slate-600">
+          Después de confirmar, un administrador revisará tu solicitud y activará tu cuenta antes de que puedas usar WiMed.
         </p>
         <Link href="/login" className="font-semibold text-brand-700 hover:underline">Volver a ingresar</Link>
       </div>
