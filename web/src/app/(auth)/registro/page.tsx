@@ -1,0 +1,78 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Alert, Button, Field, inputClass } from "@/components/ui";
+import { friendlyError } from "@/lib/errors";
+import { ROLE_LABELS, SIGNUP_ROLES } from "@/lib/labels";
+import { getSupabase } from "@/lib/supabase/client";
+import type { Role } from "@/lib/types";
+
+export default function RegisterPage() {
+  const router = useRouter();
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<Role>("tecnico");
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (password.length < 8) return setError("La contraseña debe tener al menos 8 caracteres.");
+    setLoading(true);
+    const { data, error } = await getSupabase().auth.signUp({
+      email: email.trim().toLowerCase(),
+      password,
+      // El cargo es solo una solicitud: el administrador define el rol real al aprobar.
+      options: { data: { full_name: fullName.trim(), requested_role: role } },
+    });
+    setLoading(false);
+    if (error) return setError(friendlyError(error));
+    if (data.session) {
+      router.replace("/");
+      router.refresh();
+    } else {
+      setDone(true);
+    }
+  }
+
+  if (done) {
+    return (
+      <div className="space-y-4 text-center">
+        <h2 className="text-xl font-bold text-slate-900">Solicitud enviada</h2>
+        <p className="text-sm text-slate-600">
+          Revisa tu correo para confirmar la cuenta. Luego un administrador debe aprobar tu acceso antes de que puedas usar Wimed.
+        </p>
+        <Link href="/login" className="font-semibold text-brand-700 hover:underline">Volver a ingresar</Link>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      <h2 className="text-xl font-bold text-slate-900">Solicitar acceso</h2>
+      {error && <Alert>{error}</Alert>}
+      <Field label="Nombre completo">
+        <input required minLength={2} maxLength={120} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} className={inputClass} />
+      </Field>
+      <Field label="Correo">
+        <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+      </Field>
+      <Field label="Contraseña" hint="Mínimo 8 caracteres.">
+        <input type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
+      </Field>
+      <Field label="Cargo" hint="Un administrador confirmará tu perfil.">
+        <select value={role} onChange={(e) => setRole(e.target.value as Role)} className={inputClass}>
+          {SIGNUP_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+        </select>
+      </Field>
+      <Button type="submit" size="lg" className="w-full" loading={loading}>Enviar solicitud</Button>
+      <p className="text-center text-sm text-slate-600">
+        ¿Ya tienes cuenta? <Link href="/login" className="font-semibold text-brand-700 hover:underline">Ingresar</Link>
+      </p>
+    </form>
+  );
+}
