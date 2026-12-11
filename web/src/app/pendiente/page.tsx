@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { Logo } from "@/components/logo";
 import { SignOutButton } from "@/components/app-shell";
 import { RefreshButton } from "@/components/refresh-button";
 import { getSession } from "@/lib/session";
@@ -14,6 +15,7 @@ export default async function PendingPage() {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-slate-100 px-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-md ring-1 ring-slate-200">
+        <Logo size={64} className="mx-auto mb-1 h-16 w-16" />
         <h1 className="text-2xl font-extrabold text-brand-700">Wimed</h1>
         <h2 className="mt-4 text-lg font-bold text-slate-900">
           {disabled ? "Tu cuenta está deshabilitada" : "Tu cuenta está pendiente de aprobación"}

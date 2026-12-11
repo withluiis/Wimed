@@ -1,8 +1,11 @@
+import { Logo } from "@/components/logo";
+
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-brand-50 to-slate-100 px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
+          <Logo size={88} className="mx-auto mb-2 h-[88px] w-[88px]" />
           <h1 className="text-4xl font-extrabold tracking-tight text-brand-700">Wimed</h1>
           <p className="mt-1 text-sm text-slate-600">Trazabilidad de cajas e instrumental quirúrgico</p>
         </div>

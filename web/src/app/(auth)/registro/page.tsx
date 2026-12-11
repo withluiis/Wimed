@@ -30,7 +30,11 @@ export default function RegisterPage() {
       email: cleanEmail,
       password,
       // El cargo es solo una solicitud: el administrador define el rol real al aprobar.
-      options: { data: { full_name: fullName.trim(), requested_role: role } },
+      options: {
+        data: { full_name: fullName.trim(), requested_role: role },
+        // Tras confirmar el correo, la persona vuelve a la pantalla de ingreso de esta misma app.
+        emailRedirectTo: `${window.location.origin}/login`,
+      },
     });
     setLoading(false);
     if (error) return setError(friendlyError(error));

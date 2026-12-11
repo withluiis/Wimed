@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { Logo } from "@/components/logo";
 import { getSupabase } from "@/lib/supabase/client";
 import { ROLE_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
@@ -58,9 +59,12 @@ export function AppShell({ profile, centerName, children }: { profile: Profile; 
     <div className="min-h-dvh">
       {/* Barra lateral (computador) */}
       <aside className="no-print fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-slate-200 bg-white lg:flex">
-        <div className="px-5 pb-3 pt-5">
-          <p className="text-2xl font-extrabold tracking-tight text-brand-700">Wimed</p>
-          <p className="text-xs text-slate-500">{centerName}</p>
+        <div className="flex items-center gap-3 px-5 pb-3 pt-5">
+          <Logo size={44} className="h-11 w-11 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-2xl font-extrabold leading-none tracking-tight text-brand-700">Wimed</p>
+            <p className="mt-1 truncate text-xs text-slate-500">{centerName}</p>
+          </div>
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
           {items.map((i) => (
@@ -85,9 +89,12 @@ export function AppShell({ profile, centerName, children }: { profile: Profile; 
 
       {/* Barra superior (teléfono) */}
       <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur lg:hidden">
-        <div>
-          <p className="text-lg font-extrabold leading-none text-brand-700">Wimed</p>
-          <p className="text-[11px] text-slate-500">{centerName}</p>
+        <div className="flex items-center gap-2">
+          <Logo size={34} className="h-[34px] w-[34px] shrink-0" />
+          <div>
+            <p className="text-lg font-extrabold leading-none text-brand-700">Wimed</p>
+            <p className="text-[11px] text-slate-500">{centerName}</p>
+          </div>
         </div>
         <div className="text-right">
           <p className="max-w-[10rem] truncate text-sm font-semibold text-slate-900">{profile.full_name}</p>
