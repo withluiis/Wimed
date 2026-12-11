@@ -29,9 +29,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             role={i.kind === "error" ? "alert" : "status"}
             className={cn(
               "pointer-events-auto w-full max-w-md rounded-xl px-4 py-3 text-sm font-medium shadow-lg ring-1",
-              i.kind === "success" && "bg-emerald-600 text-white ring-emerald-700",
-              i.kind === "error" && "bg-red-600 text-white ring-red-700",
-              i.kind === "info" && "bg-slate-800 text-white ring-slate-900",
+              i.kind === "success" && "bg-ok text-white ring-white/10",
+              i.kind === "error" && "bg-danger text-white ring-white/10",
+              i.kind === "info" && "bg-toast text-white ring-white/10",
             )}
           >
             {i.text}

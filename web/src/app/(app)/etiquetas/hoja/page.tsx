@@ -41,7 +41,7 @@ export default async function LabelSheetPage({ searchParams }: { searchParams: S
       ) : (
         <div className={small ? "labels-small" : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 print:grid-cols-3 print:gap-2"}>
           {rows.map((b) => (
-            <div key={b.id} className={small ? "label-small" : "break-inside-avoid rounded-lg border border-slate-300 bg-white p-3 text-center"}>
+            <div key={b.id} className={small ? "label-small light-scope" : "light-scope break-inside-avoid rounded-lg border border-slate-300 bg-white p-3 text-center"}>
               <QrSvg value={b.id} className={small ? "label-qr" : "mx-auto h-32 w-32"} />
               <p className="mt-1 font-mono text-sm font-bold leading-tight text-slate-900">{b.id}</p>
               <p className={`${small ? "text-[7pt]" : "text-xs"} line-clamp-2 leading-tight text-slate-700`}>{b.name}</p>

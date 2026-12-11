@@ -88,7 +88,7 @@ export default async function BoxPage({ params }: { params: Promise<{ id: string
           <ol className="relative ml-3 border-l-2 border-slate-200">
             {history.map((m) => (
               <li key={m.id} className="relative mb-4 pl-5 last:mb-0">
-                <span className={`absolute -left-[7px] top-1.5 h-3 w-3 rounded-full ring-2 ring-white ${m.action === "correction" ? "bg-amber-500" : m.is_urgent ? "bg-red-500" : "bg-brand-500"}`} />
+                <span className={`absolute -left-[7px] top-1.5 h-3 w-3 rounded-full ring-2 ring-card ${m.action === "correction" ? "bg-amber-500" : m.is_urgent ? "bg-red-500" : "bg-brand-500"}`} />
                 <p className="text-sm font-semibold text-slate-900">
                   {ACTION_LABELS[m.action]}
                   {m.to_location_name && m.from_location_id !== m.to_location_id && (<span className="font-normal text-slate-700"> · {m.from_location_name ? `${m.from_location_name} → ` : ""}{m.to_location_name}</span>)}

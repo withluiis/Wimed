@@ -41,7 +41,7 @@ export default async function LabelsPickerPage({ searchParams }: { searchParams:
 
       {rows.length === 0 ? <EmptyState title="Sin cajas con esos filtros" /> : (
         <form action="/etiquetas/hoja" method="get">
-          <div className="sticky top-0 z-10 -mx-1 mb-3 flex flex-wrap items-center gap-2 bg-slate-50/95 px-1 py-2 backdrop-blur">
+          <div className="sticky top-0 z-10 -mx-1 mb-3 flex flex-wrap items-center gap-2 bg-page/95 px-1 py-2 backdrop-blur">
             <Button type="submit"><PrinterIcon /> Generar hoja con las marcadas</Button>
             <ButtonLink variant="secondary" href={`/etiquetas/hoja?${new URLSearchParams(Object.entries({ q, loc, own }).filter(([, v]) => v) as Array<[string, string]>).toString()}`}>Imprimir todas las de esta búsqueda ({rows.length})</ButtonLink>
             <label className="ml-auto flex items-center gap-2 text-sm text-slate-700">

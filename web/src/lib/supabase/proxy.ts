@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL } from "./env";
 
 const PUBLIC_PATHS = ["/login", "/registro"];
+/** Accesible con o sin sesión (a donde llega la persona desde el correo de confirmación). */
+const ALWAYS_PUBLIC = ["/confirmado"];
 
 /** Refresca la sesión en cada request y redirige según haya o no sesión. */
 export async function updateSession(request: NextRequest) {
@@ -24,6 +26,8 @@ export async function updateSession(request: NextRequest) {
   const signedIn = Boolean(data?.claims);
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(p + "/"));
+
+  if (ALWAYS_PUBLIC.includes(path)) return response;
 
   if (!signedIn && !isPublic) {
     const url = request.nextUrl.clone();

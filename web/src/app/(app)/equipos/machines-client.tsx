@@ -89,9 +89,9 @@ export function MachinesBoard({ machines, items }: { machines: MachineOverview[]
             const st = MACHINE_STATUS_META[m.status];
             const loadable = LOADABLE.includes(m.type);
             return (
-              <Card key={m.id} className={cn("flex flex-col p-4", m.status === "in_use" && "ring-2 ring-violet-300")}>
+              <Card key={m.id} className={cn("flex min-w-0 flex-col p-4", m.status === "in_use" && "ring-2 ring-violet-300")}>
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <h2 className="text-lg font-bold text-slate-900">{m.name}</h2>
                     <p className="text-xs text-slate-500">{MACHINE_TYPE_LABELS[m.type].one}</p>
                   </div>

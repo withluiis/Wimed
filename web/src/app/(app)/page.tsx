@@ -55,7 +55,7 @@ export default async function DashboardPage() {
           <ul className="grid gap-2 md:grid-cols-2">
             {urgentBoxes.map((b) => (
               <li key={b.id}>
-                <Link href={`/inventario/${encodeURIComponent(b.id)}`} className="block rounded-lg bg-white p-3 shadow-sm ring-1 ring-red-200 hover:ring-red-400">
+                <Link href={`/inventario/${encodeURIComponent(b.id)}`} className="block rounded-lg bg-card p-3 shadow-sm ring-1 ring-red-200 hover:ring-red-400">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-semibold text-slate-900">
                       <span className="font-mono text-sm text-red-700">{b.id}</span> {b.name}
@@ -103,7 +103,7 @@ export default async function DashboardPage() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
           {rooms.map((l) => (
             <Link key={l.location_id} href={`/inventario?loc=${l.code}`}
-              className={cn("rounded-xl bg-white p-3 text-center shadow-sm ring-1 transition hover:shadow-md", Number(l.total) > 0 ? "ring-brand-400" : "ring-slate-200")}>
+              className={cn("rounded-xl bg-card p-3 text-center shadow-sm ring-1 transition hover:shadow-md", Number(l.total) > 0 ? "ring-brand-400" : "ring-slate-200")}>
               <p className="text-xs font-semibold text-slate-600">{l.name.replace("Pabellón ", "PAB ")}</p>
               <p className={cn("text-2xl font-extrabold tabular-nums", Number(l.total) > 0 ? "text-brand-700" : "text-slate-300")}>{l.total}</p>
             </Link>

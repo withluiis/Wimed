@@ -154,7 +154,7 @@ export function ScanClient() {
             <button
               key={m} type="button"
               onClick={() => { setMode(m); setSelected(null); setPendingDest(null); setCandidates([]); setSkipError(false); }}
-              className={cn("rounded-lg px-3 py-2 text-sm font-semibold transition", mode === m ? "bg-white text-brand-800 shadow-sm" : "text-slate-600")}
+              className={cn("rounded-lg px-3 py-2 text-sm font-semibold transition", mode === m ? "bg-brand-600 text-white shadow-sm" : "text-slate-600")}
             >
               {label}
             </button>
@@ -217,7 +217,7 @@ export function ScanClient() {
                   <strong className="text-slate-900">{selected.id}</strong>: {selected.location_name ?? "—"} <span aria-hidden>→</span> <strong className="text-brand-800">{pendingDest.name}</strong>
                 </p>
                 {showUrgent && (
-                  <label className={cn("flex cursor-pointer items-center gap-3 rounded-xl p-3 ring-2", urgent ? "bg-red-50 ring-red-500" : "bg-white ring-slate-200")}>
+                  <label className={cn("flex cursor-pointer items-center gap-3 rounded-xl p-3 ring-2", urgent ? "bg-red-50 ring-red-500" : "bg-card ring-slate-200")}>
                     <input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} className="h-6 w-6 rounded text-red-600" />
                     <span>
                       <span className="block text-sm font-bold text-red-700">¿Necesita reproceso URGENTE?</span>
@@ -244,7 +244,7 @@ export function ScanClient() {
         {mode === "batch" && fixedDest && (
           <Card className="space-y-3 p-4">
             {showUrgent && (
-              <label className={cn("flex cursor-pointer items-center gap-3 rounded-xl p-3 ring-2", urgent ? "bg-red-50 ring-red-500" : "bg-white ring-slate-200")}>
+              <label className={cn("flex cursor-pointer items-center gap-3 rounded-xl p-3 ring-2", urgent ? "bg-red-50 ring-red-500" : "bg-card ring-slate-200")}>
                 <input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} className="h-6 w-6 rounded text-red-600" />
                 <span className="text-sm font-bold text-red-700">Marcar TODAS las que escanee como reproceso URGENTE</span>
               </label>

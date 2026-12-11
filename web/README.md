@@ -1,4 +1,4 @@
-# Wimed web · Trazabilidad de instrumental quirúrgico
+# WiMed web · Trazabilidad de instrumental quirúrgico
 
 Aplicación web (computador y teléfono, instalable como app) para trazar cajas e instrumental:
 área sucia → lavado → armado → equipos (autoclave/lavadora/peróxido) → central estéril → pabellón.
@@ -20,7 +20,7 @@ supabase/
 
 ## Puesta en marcha (orden recomendado)
 
-1. **Crea un proyecto Supabase NUEVO** para Wimed (no reutilices uno que ya tenga otra aplicación).
+1. **Crea un proyecto Supabase NUEVO** para WiMed (no reutilices uno que ya tenga otra aplicación).
 2. En *SQL Editor* ejecuta, en este orden:
    1. `supabase/migrations/20261211000000_wimed_core.sql`
    2. `supabase/migrations/20261211000100_fix_helper_search_path.sql`

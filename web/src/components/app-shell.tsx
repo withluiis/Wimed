@@ -58,11 +58,11 @@ export function AppShell({ profile, centerName, children }: { profile: Profile; 
   return (
     <div className="min-h-dvh">
       {/* Barra lateral (computador) */}
-      <aside className="no-print fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-slate-200 bg-white lg:flex">
+      <aside className="no-print fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-slate-200 bg-card lg:flex">
         <div className="flex items-center gap-3 px-5 pb-3 pt-5">
           <Logo size={44} className="h-11 w-11 shrink-0" />
           <div className="min-w-0">
-            <p className="text-2xl font-extrabold leading-none tracking-tight text-brand-700">Wimed</p>
+            <p className="text-2xl font-extrabold leading-none tracking-tight text-brand-700">WiMed</p>
             <p className="mt-1 truncate text-xs text-slate-500">{centerName}</p>
           </div>
         </div>
@@ -88,11 +88,11 @@ export function AppShell({ profile, centerName, children }: { profile: Profile; 
       </aside>
 
       {/* Barra superior (teléfono) */}
-      <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur lg:hidden">
+      <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-card/95 px-4 py-2.5 backdrop-blur lg:hidden">
         <div className="flex items-center gap-2">
           <Logo size={34} className="h-[34px] w-[34px] shrink-0" />
           <div>
-            <p className="text-lg font-extrabold leading-none text-brand-700">Wimed</p>
+            <p className="text-lg font-extrabold leading-none text-brand-700">WiMed</p>
             <p className="text-[11px] text-slate-500">{centerName}</p>
           </div>
         </div>
@@ -107,7 +107,7 @@ export function AppShell({ profile, centerName, children }: { profile: Profile; 
       </main>
 
       {/* Navegación inferior (teléfono) */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
         <ul className="mx-auto grid max-w-lg grid-cols-5 items-end">
           {mobileMain.map((i) => {
             const center = i.href === "/escanear";
@@ -123,7 +123,7 @@ export function AppShell({ profile, centerName, children }: { profile: Profile; 
                   )}
                 >
                   {center ? (
-                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg ring-4 ring-white"><i.icon width={26} height={26} /></span>
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg ring-4 ring-card"><i.icon width={26} height={26} /></span>
                   ) : (
                     <i.icon />
                   )}
@@ -140,8 +140,8 @@ export function AppShell({ profile, centerName, children }: { profile: Profile; 
         </ul>
       </nav>
       {more && (
-        <div className="no-print fixed inset-0 z-30 bg-slate-900/40 lg:hidden" onClick={() => setMore(false)}>
-          <div className="absolute inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] mx-3 rounded-2xl bg-white p-2 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="no-print fixed inset-0 z-30 bg-black/60 lg:hidden" onClick={() => setMore(false)}>
+          <div className="absolute inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] mx-3 rounded-2xl bg-card p-2 shadow-xl" onClick={(e) => e.stopPropagation()}>
             {mobileMore.map((i) => (
               <Link key={i.href} href={i.href} onClick={() => setMore(false)} className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100">
                 <i.icon /> {i.label}

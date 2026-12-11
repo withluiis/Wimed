@@ -13,10 +13,10 @@ export default async function PendingPage() {
 
   const disabled = profile?.status === "disabled";
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-slate-100 px-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-md ring-1 ring-slate-200">
+    <main className="flex min-h-dvh items-center justify-center bg-page px-4">
+      <div className="w-full max-w-md rounded-2xl bg-card p-8 text-center shadow-md ring-1 ring-slate-200">
         <Logo size={64} className="mx-auto mb-1 h-16 w-16" />
-        <h1 className="text-2xl font-extrabold text-brand-700">Wimed</h1>
+        <h1 className="text-2xl font-extrabold text-brand-700">WiMed</h1>
         <h2 className="mt-4 text-lg font-bold text-slate-900">
           {disabled ? "Tu cuenta está deshabilitada" : "Tu cuenta está pendiente de aprobación"}
         </h2>

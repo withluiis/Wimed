@@ -32,8 +32,8 @@ export default function RegisterPage() {
       // El cargo es solo una solicitud: el administrador define el rol real al aprobar.
       options: {
         data: { full_name: fullName.trim(), requested_role: role },
-        // Tras confirmar el correo, la persona vuelve a la pantalla de ingreso de esta misma app.
-        emailRedirectTo: `${window.location.origin}/login`,
+        // Tras confirmar el correo, la persona vuelve a una página de WiMed que le explica los pasos siguientes.
+        emailRedirectTo: `${window.location.origin}/confirmado`,
       },
     });
     setLoading(false);
@@ -51,7 +51,7 @@ export default function RegisterPage() {
       <div className="space-y-4 text-center">
         <h2 className="text-xl font-bold text-slate-900">Solicitud enviada</h2>
         <p className="text-sm text-slate-600">
-          Revisa tu correo para confirmar la cuenta. Luego un administrador debe aprobar tu acceso antes de que puedas usar Wimed.
+          Revisa tu correo para confirmar la cuenta. Luego un administrador debe aprobar tu acceso antes de que puedas usar WiMed.
         </p>
         <Link href="/login" className="font-semibold text-brand-700 hover:underline">Volver a ingresar</Link>
       </div>
