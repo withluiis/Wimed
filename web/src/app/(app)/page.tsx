@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Collapsible } from "@/components/collapsible";
+import { CycleDueBanners } from "@/components/cycle-due-banners";
 import { Elapsed } from "@/components/elapsed";
+import { MachineTile } from "@/components/machine-tile";
 import { AlertIcon, BoltIcon, CheckCircleIcon, SearchIcon, ScanIcon } from "@/components/icons";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
 import { Badge, Card, KindBadge, PageHeader, UrgentBadge } from "@/components/ui";
 import {
-  ACTION_LABELS, FLOW_KINDS, KIND_META, MACHINE_STATUS_META, MACHINE_TYPE_LABELS, TONE_ACCENT,
+  ACTION_LABELS, FLOW_KINDS, KIND_META, TONE_ACCENT,
 } from "@/lib/labels";
 import { requireActive } from "@/lib/session";
 import type { InstrumentOverview, LocationCount, MachineOverview, MovementRow } from "@/lib/types";
@@ -18,11 +20,10 @@ export default async function DashboardPage() {
   const now = new Date();
   const in7 = new Date(now.getTime() + 7 * 86_400_000);
 
-  const [counts, urgent, machines, expired, expiring, recent] = await Promise.all([
+  const [counts, urgent, machines, expiring, recent] = await Promise.all([
     supabase.from("location_counts").select("*").order("sort_order"),
     supabase.from("instrument_overview").select("*").eq("is_urgent", true).order("urgent_set_at", { ascending: true }).limit(30),
     supabase.from("machine_overview").select("*").order("name"),
-    supabase.from("instrument_overview").select("id", { count: "exact", head: true }).eq("status", "sterile").lt("expires_at", now.toISOString()),
     supabase.from("instrument_overview").select("id, name, expires_at, location_name").eq("status", "sterile")
       .gte("expires_at", now.toISOString()).lte("expires_at", in7.toISOString()).order("expires_at").limit(6),
     supabase.from("movement_history").select("*").order("created_at", { ascending: false }).limit(8),
@@ -33,7 +34,6 @@ export default async function DashboardPage() {
   const machineList = (machines.data ?? []) as MachineOverview[];
   const recentMoves = (recent.data ?? []) as MovementRow[];
   const expiringList = (expiring.data ?? []) as Array<{ id: string; name: string; expires_at: string; location_name: string | null }>;
-  const expiredCount = expired.count ?? 0;
 
   const flow = locs.filter((l) => FLOW_KINDS.includes(l.kind));
   const rooms = locs.filter((l) => l.kind === "or_room");
@@ -41,9 +41,9 @@ export default async function DashboardPage() {
   const total = locs.reduce((s, l) => s + Number(l.total), 0);
   const unavailable = machineList.filter((m) => m.status === "maintenance" || m.status === "out_of_service");
 
-  // Prioridad 1: alertas críticas (esterilización vencida, equipos fuera de servicio).
+  // Prioridad 1: alertas críticas (equipos fuera de servicio). El aviso masivo de «vencidas» se quitó a pedido:
+  // las fechas de esterilización se irán actualizando a medida que se escaneen las cajas.
   const alerts: Array<{ key: string; text: string; href: string; tone: "amber" | "slate" }> = [];
-  if (expiredCount > 0) alerts.push({ key: "exp", text: `${expiredCount} caja(s) con esterilización vencida`, href: "/inventario?status=expired", tone: "amber" });
   if (unavailable.length > 0) alerts.push({ key: "mach", text: `${unavailable.length} equipo(s) no disponible(s): ${unavailable.map((m) => m.name).join(", ")}`, href: "/equipos", tone: "slate" });
   const allClear = alerts.length === 0 && urgentBoxes.length === 0;
 
@@ -56,11 +56,8 @@ export default async function DashboardPage() {
       />
 
       {/* 1 · Alertas críticas */}
-      {allClear ? (
-        <p className="rise flex items-center gap-2 rounded-xl bg-emerald-500/10 px-4 py-2.5 text-sm font-medium text-emerald-800 ring-1 ring-emerald-500/25">
-          <CheckCircleIcon width={18} height={18} /> Todo en orden · sin alertas ni reprocesos urgentes
-        </p>
-      ) : (
+      <CycleDueBanners machines={machineList} calm={allClear} />
+      {!allClear && (
         <>
           {alerts.length > 0 && (
             <ul className="space-y-2" aria-label="Alertas críticas">
@@ -147,27 +144,9 @@ export default async function DashboardPage() {
           <Card className="p-4 text-sm text-slate-500">Aún no hay equipos registrados. Agrégalos en «Equipos».</Card>
         ) : (
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-            {machineList.map((m) => {
-              const meta = MACHINE_STATUS_META[m.status];
-              const accent = TONE_ACCENT[meta.tone];
-              return (
-                <li key={m.id}>
-                  <Link href="/equipos" className="lift block rounded-xl bg-card p-3 ring-1 ring-slate-200/80 hover:ring-brand-500/40">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-sm font-semibold text-slate-900">{m.name}</p>
-                      <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", accent.dot, m.status === "in_use" && "pulse-urgent")} aria-hidden />
-                    </div>
-                    <p className="text-[11px] text-slate-500">{MACHINE_TYPE_LABELS[m.type].one}</p>
-                    <p className={cn("mt-1.5 text-xs font-semibold", accent.text)}>{meta.label}</p>
-                    <p className="text-[11px] text-slate-500">
-                      {m.status === "in_use"
-                        ? <>{m.items_count} caja{Number(m.items_count) === 1 ? "" : "s"} · <Elapsed since={m.cycle_started_at} /></>
-                        : "Sin carga"}
-                    </p>
-                  </Link>
-                </li>
-              );
-            })}
+            {machineList.map((m) => (
+              <li key={m.id}><MachineTile m={m} /></li>
+            ))}
           </ul>
         )}
       </section>
@@ -220,12 +199,7 @@ export default async function DashboardPage() {
       </section>
 
       {/* 7 · Vigencia de esterilización */}
-      <Collapsible title="Vigencia de esterilización" badge={expiredCount > 0 ? <Badge tone="amber">{expiredCount} vencida(s)</Badge> : undefined}>
-        {expiredCount > 0 && (
-          <Link href="/inventario?status=expired" className="mb-3 flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm font-semibold text-amber-800 ring-1 ring-amber-500/30">
-            <AlertIcon width={16} height={16} /> {expiredCount} caja(s) con esterilización vencida
-          </Link>
-        )}
+      <Collapsible title="Vigencia de esterilización">
         {expiringList.length === 0 ? (
           <p className="text-sm text-slate-500">Ninguna caja vence en los próximos 7 días.</p>
         ) : (

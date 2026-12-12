@@ -5,6 +5,7 @@ import { BoxSummary } from "@/components/box-summary";
 import { CorrectMovementDialog } from "@/components/correct-dialog";
 import { DestinationPicker } from "@/components/destination-picker";
 import { QrScanner } from "@/components/qr-scanner";
+import { StartCycleDialog } from "@/components/start-cycle-dialog";
 import { ScanInput } from "@/components/scan-input";
 import { useToast } from "@/components/toast";
 import { Alert, Button, Card, Field, inputClass } from "@/components/ui";
@@ -48,6 +49,8 @@ export function ScanClient() {
   const [log, setLog] = useState<LogEntry[]>([]);
   const [correcting, setCorrecting] = useState<LogEntry | null>(null);
   const [skipError, setSkipError] = useState(false);
+  // «En proceso» siempre pasa por un equipo: se abre el registro de inicio de ciclo.
+  const [cycleFor, setCycleFor] = useState<{ ids: string[] } | null>(null);
 
   const addLog = (e: Omit<LogEntry, "key" | "time">) => {
     setLog((l) => [{ ...e, key: Date.now() + Math.random(), time: nowText() }, ...l].slice(0, 25));
@@ -164,7 +167,10 @@ export function ScanClient() {
         {mode === "batch" && (
           <Card className="space-y-3 p-4">
             <p className="text-sm font-semibold text-slate-800">1 · Elige el destino. Luego cada caja escaneada se registra ahí al instante.</p>
-            <DestinationPicker locations={locations} role={profile.role} selectedId={fixedDest?.id} onPick={setFixedDest} exclude={["external_out"]} />
+            <DestinationPicker
+              locations={locations} role={profile.role} selectedId={fixedDest?.id} exclude={["external_out"]}
+              onPick={(l) => { if (l.kind === "processing") { setFixedDest(null); setCycleFor({ ids: [] }); } else setFixedDest(l); }}
+            />
             {fixedDest && (
               <Alert tone="blue">Destino activo: <strong>{fixedDest.name}</strong>. Escanea las cajas una tras otra.</Alert>
             )}
@@ -233,9 +239,18 @@ export function ScanClient() {
                     <strong>Salto de etapa:</strong> el flujo normal es sucia → lavado → armado → en proceso → estéril → pabellón. Confirma solo si corresponde.
                   </Alert>
                 )}
-                <Button size="lg" className="w-full" loading={busy} variant={outOfSeq || skipError ? "danger" : "success"} onClick={() => confirmSingle(outOfSeq || skipError)}>
-                  <CheckIcon /> {outOfSeq || skipError ? "Confirmar salto y registrar" : "Registrar movimiento"}
-                </Button>
+                {pendingDest.kind === "processing" ? (
+                  <>
+                    <Alert tone="blue">«En proceso» se registra dentro de un equipo: elige el autoclave o STERRAD e indica el ciclo.</Alert>
+                    <Button size="lg" className="w-full" onClick={() => setCycleFor({ ids: [selected.id] })}>
+                      Elegir equipo e iniciar ciclo
+                    </Button>
+                  </>
+                ) : (
+                  <Button size="lg" className="w-full" loading={busy} variant={outOfSeq || skipError ? "danger" : "success"} onClick={() => confirmSingle(outOfSeq || skipError)}>
+                    <CheckIcon /> {outOfSeq || skipError ? "Confirmar salto y registrar" : "Registrar movimiento"}
+                  </Button>
+                )}
               </div>
             )}
           </Card>
@@ -288,6 +303,18 @@ export function ScanClient() {
           )}
         </Card>
       </aside>
+
+      {cycleFor && (
+        <StartCycleDialog
+          processingOnly
+          presetIds={cycleFor.ids}
+          onClose={() => setCycleFor(null)}
+          onDone={() => {
+            addLog({ ok: true, code: cycleFor.ids[0] ?? "ciclo", text: cycleFor.ids.length ? `${cycleFor.ids.join(", ")} → En proceso (ciclo iniciado)` : "Ciclo iniciado" });
+            setSelected(null); setPendingDest(null); setNotes(""); setUrgent(false);
+          }}
+        />
+      )}
 
       {correcting?.movementId && (
         <CorrectMovementDialog

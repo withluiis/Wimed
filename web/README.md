@@ -25,7 +25,9 @@ supabase/
    1. `supabase/migrations/20261211000000_wimed_core.sql`
    2. `supabase/migrations/20261211000100_fix_helper_search_path.sql`
    3. `supabase/seed/inventory_red_salud_temuco.sql` (349 cajas; idempotente)
-   4. `supabase/seed/demo_machines.sql` (opcional: cámbialo por los equipos reales del centro)
+   4. `supabase/migrations/20261211000200_restrict_signup_email_domain.sql` (solo correos `@redsalud.cl`)
+   5. `supabase/migrations/20261211000300_cycle_timing.sql` (ciclos con número, duración y hora de término)
+   6. `supabase/migrations/20261211000400_seed_default_machines.sql` (3 autoclaves, 2 lavadoras y 1 STERRAD; idempotente)
 3. En *Authentication → URL Configuration* agrega tu dominio de Vercel como *Site URL* y en *Redirect URLs*.
    Deja la confirmación de correo activada.
 4. Regístrate en la app y luego ejecuta `supabase/seed/bootstrap_admin.sql` (cambia el correo) para
@@ -60,7 +62,8 @@ La cámara del teléfono solo funciona con **HTTPS** (Vercel ya lo da) o `localh
 | Mover caja / escanear (cámara o pistola) / búsqueda manual | Todos los perfiles | Técnico, enfermería y pabellón solo pueden dejar cajas en pabellones, bodega estéril pabellón o área sucia |
 | Marcar reproceso urgente | Todos | Se ve en el panel hasta que la caja vuelve a estar estéril |
 | Corregir un movimiento | Personal de esterilización/admin siempre; los demás solo el suyo dentro de 30 min | Queda registrado como corrección |
-| Equipos: cargar, finalizar ciclo, mantención | Esterilización/admin | Ciclo OK de autoclave/peróxido → caja estéril con vencimiento; fallido → armado + urgente |
+| Equipos: registrar inicio de ciclo (número, programa, duración, cajas), confirmar resultado, mantención | Esterilización/admin | La hora de término se guarda en el servidor: la cuenta regresiva sigue aunque se cierre la app. Al cumplirse el tiempo el equipo queda «pendiente de confirmar» (amarillo) y **las cajas no se liberan solas**. Resultado OK de autoclave/peróxido → caja estéril con vencimiento; fallido → armado + urgente |
+| Dejar una caja «En proceso» | Esterilización/admin | Siempre pasa por un equipo (`start_cycle`); `register_movement` rechaza ese destino con `MACHINE_REQUIRED` |
 | Ingreso de proveedor, devolución, nueva caja, editar | Esterilización/admin | Cajas externas: `EXT-<CÓDIGO>-NNN` |
 | Usuarios | Admin | |
 

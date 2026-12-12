@@ -95,6 +95,10 @@ export interface MachineOverview {
   cycle_started_by: string | null;
   cycle_program: string | null;
   items_count: number;
+  cycle_number: string | null;
+  cycle_duration_min: number | null;
+  cycle_expected_end_at: string | null;
+  cycle_phase: "running" | "awaiting_confirmation" | null;
 }
 
 export interface LocationCount {

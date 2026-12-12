@@ -36,6 +36,10 @@ const MESSAGES: Record<string, string> = {
   CANNOT_CHANGE_SELF: "No puedes cambiar tu propio rol ni desactivarte.",
   USER_NOT_FOUND: "No se encontró el usuario.",
   EMAIL_DOMAIN_NOT_ALLOWED: "Solo se aceptan correos institucionales @redsalud.cl.",
+  MACHINE_REQUIRED: "Para dejar una caja «En proceso» hay que elegir el equipo (autoclave o STERRAD) e iniciar su ciclo.",
+  INVALID_CYCLE_NUMBER: "Escribe el número de ciclo (hasta 30 caracteres).",
+  INVALID_DURATION: "La duración debe estar entre 1 y 720 minutos.",
+  DUPLICATE_CYCLE_NUMBER: "Ese número de ciclo ya se registró en este equipo.",
   INVALID_PREFIX: "El prefijo solo admite letras, números y guion (máx. 12).",
 };
 

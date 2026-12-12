@@ -2,9 +2,9 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-type Kind = "success" | "error" | "info";
+type Kind = "success" | "error" | "info" | "alert";
 interface ToastItem { id: number; kind: Kind; text: string }
-interface ToastApi { success: (t: string) => void; error: (t: string) => void; info: (t: string) => void }
+interface ToastApi { success: (t: string) => void; error: (t: string) => void; info: (t: string) => void; alert: (t: string) => void }
 
 const Ctx = createContext<ToastApi | null>(null);
 
@@ -13,10 +13,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const push = useCallback((kind: Kind, text: string) => {
     const id = Date.now() + Math.random();
     setItems((s) => [...s.slice(-3), { id, kind, text }]);
-    setTimeout(() => setItems((s) => s.filter((i) => i.id !== id)), kind === "error" ? 7000 : 3500);
+    setTimeout(() => setItems((s) => s.filter((i) => i.id !== id)), kind === "alert" ? 20000 : kind === "error" ? 7000 : 3500);
   }, []);
   const api = useMemo<ToastApi>(
-    () => ({ success: (t) => push("success", t), error: (t) => push("error", t), info: (t) => push("info", t) }),
+    () => ({ success: (t) => push("success", t), error: (t) => push("error", t), info: (t) => push("info", t), alert: (t) => push("alert", t) }),
     [push],
   );
   return (
@@ -32,6 +32,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               i.kind === "success" && "bg-ok text-white ring-white/10",
               i.kind === "error" && "bg-danger text-white ring-white/10",
               i.kind === "info" && "bg-toast text-white ring-white/10",
+              i.kind === "alert" && "bg-toast text-amber-800 ring-2 ring-amber-500/60",
             )}
           >
             {i.text}

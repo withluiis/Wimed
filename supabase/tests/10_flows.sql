@@ -27,6 +27,24 @@ end $$;
 create function test.loc(p_code text) returns uuid language sql stable as
 $$ select id from public.locations where code = p_code and center_id = 'RED_SALUD_TEMUCO' $$;
 
+-- Pasa una caja que está en ARMADO por el autoclave 1 (ciclo exitoso): ya no se puede llegar a EN_PROCESO sin equipo.
+create function test.autoclave(p_id text) returns void language plpgsql as $$
+declare v_cycle uuid;
+begin
+  v_cycle := public.start_cycle((select id from public.machines where name = 'Autoclave 1'), array[p_id],
+                                'T-' || left(gen_random_uuid()::text, 8), 18, 'Prueba');
+  perform public.finish_cycle(v_cycle, true);
+end $$;
+
+-- ------------------------------------------------------ equipos iniciales -----
+select test.assert((select count(*) = 6 and count(*) filter (where type = 'autoclave') = 3 and count(*) filter (where type = 'washer') = 2
+                           and count(*) filter (where type = 'peroxide') = 1 and bool_and(status = 'available')
+                    from public.machines where center_id = 'RED_SALUD_TEMUCO'),
+  'el centro nace con 3 autoclaves, 2 lavadoras y 1 STERRAD, todos disponibles');
+\i ../migrations/20261211000400_seed_default_machines.sql
+select test.assert((select count(*) = 6 from public.machines where center_id = 'RED_SALUD_TEMUCO'), 'repetir la carga de equipos iniciales no duplica nada');
+delete from public.machines where center_id = 'RED_SALUD_TEMUCO';   -- las pruebas siguientes crean sus propios equipos
+
 -- ---------------------------------------------------------------- usuarios ---
 -- Restricción de dominio de correo: solo redsalud.cl (x.cl se autoriza solo para estas pruebas).
 select test.expect_error($$insert into auth.users (id, email) values (gen_random_uuid(), 'alguien@gmail.com')$$, 'EMAIL_DOMAIN_NOT_ALLOWED');
@@ -85,6 +103,11 @@ select test.logout();
 
 -- ------------------------------------------------------------ inventario -----
 select test.login('00000000-0000-0000-0000-0000000000a2');   -- esterilización
+insert into public.machines (center_id, name, type) values
+  ('RED_SALUD_TEMUCO', 'Autoclave 1', 'autoclave'), ('RED_SALUD_TEMUCO', 'Autoclave 2', 'autoclave'),
+  ('RED_SALUD_TEMUCO', 'Autoclave 3', 'autoclave'), ('RED_SALUD_TEMUCO', 'Autoclave 4', 'autoclave'),
+  ('RED_SALUD_TEMUCO', 'Lavadora 1', 'washer'), ('RED_SALUD_TEMUCO', 'Lavadora 2', 'washer'),
+  ('RED_SALUD_TEMUCO', 'Peróxido 1', 'peroxide');
 select test.assert(public.next_instrument_id('WIM-C') = 'WIM-C001', 'next_instrument_id parte en 001');
 select public.register_instrument('wim-c001', 'CIRUGIA N°1', 'Cirugía', 40);
 select public.register_instrument('WIM-C002', 'CIRUGIA N°2', 'Cirugía', 40);
@@ -99,8 +122,8 @@ select test.assert((select status = 'dirty' and location_code = 'RECEPCION' from
 -- ciclo completo manual: sucia → lavado → armado → en proceso → estéril
 select public.register_movement('WIM-C001', test.loc('LAVADO'));
 select public.register_movement('WIM-C001', test.loc('ARMADO'));
-select public.register_movement('WIM-C001', test.loc('EN_PROCESO'));
-select public.register_movement('WIM-C001', test.loc('CENTRAL_ESTERIL'));
+select test.expect_error($$select public.register_movement('WIM-C001', test.loc('EN_PROCESO'))$$, 'MACHINE_REQUIRED');
+select test.autoclave('WIM-C001');
 select test.assert((select status = 'sterile' and sterilized_at is not null and expires_at > now() + interval '29 days' from public.instruments where id = 'WIM-C001'),
   'al salir de "en proceso" queda estéril con vencimiento a 30 días');
 select test.expect_error($$select public.register_movement('WIM-C001', test.loc('CENTRAL_ESTERIL'))$$, 'SAME_LOCATION');
@@ -139,8 +162,7 @@ select test.logout();
 select test.login('00000000-0000-0000-0000-0000000000a2');
 select public.register_movement('WIM-C001', test.loc('LAVADO'));
 select public.register_movement('WIM-C001', test.loc('ARMADO'));
-select public.register_movement('WIM-C001', test.loc('EN_PROCESO'));
-select public.register_movement('WIM-C001', test.loc('CENTRAL_ESTERIL'));
+select test.autoclave('WIM-C001');
 select test.logout();
 
 select test.login('00000000-0000-0000-0000-0000000000a3');   -- enfermería deja la caja en pabellón equivocado
@@ -181,11 +203,6 @@ select test.expect_error($$delete from public.movements$$, 'IMMUTABLE_HISTORY');
 
 -- ----------------------------------------------------------------- equipos ----
 select test.login('00000000-0000-0000-0000-0000000000a2');
-insert into public.machines (center_id, name, type) values
-  ('RED_SALUD_TEMUCO', 'Autoclave 1', 'autoclave'), ('RED_SALUD_TEMUCO', 'Autoclave 2', 'autoclave'),
-  ('RED_SALUD_TEMUCO', 'Autoclave 3', 'autoclave'), ('RED_SALUD_TEMUCO', 'Autoclave 4', 'autoclave'),
-  ('RED_SALUD_TEMUCO', 'Lavadora 1', 'washer'), ('RED_SALUD_TEMUCO', 'Lavadora 2', 'washer'),
-  ('RED_SALUD_TEMUCO', 'Peróxido 1', 'peroxide');
 select test.assert((select count(*) filter (where status = 'available') = 7 from public.machine_overview), '7 equipos disponibles');
 
 -- lavadora: T001 (recepción) + T002 (recepción) → lavado
@@ -225,6 +242,66 @@ select public.remove_from_cycle((select cycle_id from public.machine_overview wh
 select test.assert((select status = 'available' from public.machine_overview where name = 'Autoclave 3'), 'sin cajas, el ciclo se anula y el equipo queda disponible');
 select public.set_machine_status((select id from public.machines where name = 'Autoclave 4'), 'maintenance');
 select test.assert((select count(*) filter (where status = 'available' and type = 'autoclave') = 3 from public.machine_overview), 'mantención descuenta de disponibles');
+
+-- Fase 2: ciclos con número, duración estimada y hora de término en el servidor
+select test.expect_error($$select public.start_cycle((select id from public.machines where name = 'Autoclave 1'), array['WIM-T001'], '', 18)$$, 'INVALID_CYCLE_NUMBER');
+select test.expect_error($$select public.start_cycle((select id from public.machines where name = 'Autoclave 1'), array['WIM-T001'], null, 18)$$, 'INVALID_CYCLE_NUMBER');
+select test.expect_error($$select public.start_cycle((select id from public.machines where name = 'Autoclave 1'), array['WIM-T001'], repeat('9', 31), 18)$$, 'INVALID_CYCLE_NUMBER');
+select test.expect_error($$select public.start_cycle((select id from public.machines where name = 'Autoclave 1'), array['WIM-T001'], '1001', 0)$$, 'INVALID_DURATION');
+select test.expect_error($$select public.start_cycle((select id from public.machines where name = 'Autoclave 1'), array['WIM-T001'], '1001', 721)$$, 'INVALID_DURATION');
+select test.expect_error($$select public.start_cycle((select id from public.machines where name = 'Autoclave 1'), array['WIM-T001'], '1001', null)$$, 'INVALID_DURATION');
+select test.assert((select count(*) = 0 from public.machine_cycles where cycle_number = '1001'), 'validaciones fallidas no dejan ciclos a medias');
+select test.assert((select location_code = 'ARMADO' and in_machine_name is null from public.instrument_overview where id = 'WIM-T001'), 'validaciones fallidas no mueven la caja');
+
+select public.start_cycle((select id from public.machines where name = 'Autoclave 1'), array['WIM-T001','WIM-T002'], ' 2045 ', 18, 'Instrumental 134 °C');
+select test.assert((select cycle_number = '2045' and cycle_duration_min = 18 and items_count = 2 and cycle_phase = 'running'
+                           and cycle_expected_end_at between cycle_started_at + interval '17 minutes 59 seconds' and cycle_started_at + interval '18 minutes 1 second'
+                    from public.machine_overview where name = 'Autoclave 1'),
+  'start_cycle guarda número (sin espacios), duración, término = inicio + duración y fase "running"');
+select test.assert((select count(*) = 2 and bool_and(location_code = 'EN_PROCESO') from public.instrument_overview where in_machine_name = 'Autoclave 1'),
+  'varias cajas por carga, cada una con su trazabilidad (ubicación y equipo)');
+select test.assert((select count(*) = 2 from public.movements where cycle_id = (select cycle_id from public.machine_overview where name = 'Autoclave 1') and action = 'machine_load'),
+  'cada caja deja su propio movimiento de carga ligado al ciclo');
+select test.expect_error($$select public.start_cycle((select id from public.machines where name = 'Autoclave 1'), array['WIM-C002'], '2046', 18)$$, 'MACHINE_NOT_AVAILABLE');
+
+-- el número de ciclo no se repite en el mismo equipo, pero sí puede repetirse en otro
+select public.finish_cycle((select cycle_id from public.machine_overview where name = 'Autoclave 1'), true);
+select test.expect_error($$select public.start_cycle((select id from public.machines where name = 'Autoclave 1'), array['WIM-T001'], '2045', 18)$$, 'DUPLICATE_CYCLE_NUMBER');
+select test.expect_error($$select public.start_cycle((select id from public.machines where name = 'Autoclave 1'), array['WIM-T001'], ' 2045', 18)$$, 'DUPLICATE_CYCLE_NUMBER');
+
+select test.logout();
+
+-- ciclo "vencido": al pasar la hora estimada queda pendiente de confirmar, sin liberar las cajas
+select test.login('00000000-0000-0000-0000-0000000000a2');
+select public.register_movement('WIM-T001', test.loc('ARMADO'));   -- vuelve de estéril a armado para otro ciclo
+select public.start_cycle((select id from public.machines where name = 'Autoclave 2'), array['WIM-T001'], '2045', 30);   -- mismo número que en otro equipo: permitido
+select test.logout();
+update public.machine_cycles set expected_end_at = now() - interval '1 minute', started_at = now() - interval '31 minutes'
+ where cycle_number = '2045' and status = 'running';   -- simula el paso del tiempo (como dueño de la base)
+select test.login('00000000-0000-0000-0000-0000000000a2');
+select test.assert((select cycle_phase = 'awaiting_confirmation' and status = 'in_use' and items_count = 1 from public.machine_overview where name = 'Autoclave 2'),
+  'pasada la hora estimada el ciclo queda "pendiente de confirmación" y el equipo sigue en uso');
+select test.assert((select location_code = 'EN_PROCESO' and in_machine_name = 'Autoclave 2' and status = 'processing' from public.instrument_overview where id = 'WIM-T001'),
+  'las cajas NO se liberan solas al terminar el tiempo');
+select public.finish_cycle((select cycle_id from public.machine_overview where name = 'Autoclave 2'), true, 'Resultado confirmado por el operador');
+select test.assert((select location_code = 'CENTRAL_ESTERIL' and status = 'sterile' from public.instrument_overview where id = 'WIM-T001'),
+  'al confirmar el resultado real, las cajas pasan a estéril');
+select test.assert((select status = 'completed' and ended_by_name is not null from public.machine_cycles where cycle_number = '2045' and machine_id = (select id from public.machines where name = 'Autoclave 2')),
+  'la confirmación queda registrada con quién y cuándo');
+select test.logout();
+
+-- los ciclos antiguos (load_machine) siguen funcionando y se ven sin número ni hora de término
+select test.login('00000000-0000-0000-0000-0000000000a2');
+select public.register_movement('WIM-T002', test.loc('ARMADO'));
+select public.load_machine((select id from public.machines where name = 'Autoclave 3'), array['WIM-T002'], 'Programa antiguo');
+select test.assert((select cycle_number is null and cycle_expected_end_at is null and cycle_phase = 'running' from public.machine_overview where name = 'Autoclave 3'),
+  'ciclo cargado con la función antigua: sin número ni término estimado, sin romper la vista');
+select public.finish_cycle((select cycle_id from public.machine_overview where name = 'Autoclave 3'), true);
+select test.logout();
+
+-- pabellón / enfermería no pueden iniciar ciclos
+select test.login('00000000-0000-0000-0000-0000000000a3');
+select test.expect_error($$select public.start_cycle((select id from public.machines where name = 'Autoclave 1'), array['WIM-C001'], '9999', 18)$$, 'FORBIDDEN');
 select test.logout();
 
 select test.login('00000000-0000-0000-0000-0000000000a3');
@@ -291,6 +368,7 @@ select test.logout();
 set local role anon;
 select test.expect_error($$select * from public.instruments$$, 'permission denied');
 select test.expect_error($$select public.register_movement('X', gen_random_uuid())$$, 'permission denied');
+select test.expect_error($$select public.start_cycle(gen_random_uuid(), array['X'], '1', 10)$$, 'permission denied');
 reset role;
 
 rollback;

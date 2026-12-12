@@ -6,6 +6,7 @@ import { CorrectMovementDialog } from "@/components/correct-dialog";
 import { DestinationPicker } from "@/components/destination-picker";
 import { BoltIcon, CheckIcon } from "@/components/icons";
 import { Modal } from "@/components/modal";
+import { StartCycleDialog } from "@/components/start-cycle-dialog";
 import { useToast } from "@/components/toast";
 import { Alert, Button, Field, inputClass } from "@/components/ui";
 import { errorToken, friendlyError } from "@/lib/errors";
@@ -22,6 +23,7 @@ export function BoxActions({ box, latestMove }: { box: InstrumentOverview; lates
   const toast = useToast();
   const supabase = getSupabase();
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [startCycle, setStartCycle] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -106,7 +108,13 @@ export function BoxActions({ box, latestMove }: { box: InstrumentOverview; lates
           {dest && <Field label="Nota (opcional)" hint="No escribas datos de pacientes."><input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} className={inputClass} /></Field>}
           {(outOfSeq || skipError) && <Alert tone="amber"><strong>Salto de etapa.</strong> Confirma solo si corresponde.</Alert>}
           {error && !skipError && <Alert>{error}</Alert>}
-          {dest && <Button size="lg" className="w-full" variant={outOfSeq || skipError ? "danger" : "success"} loading={loading} onClick={() => move(outOfSeq || skipError)}><CheckIcon /> {outOfSeq || skipError ? "Confirmar salto y registrar" : `Registrar en ${dest.name}`}</Button>}
+          {dest?.kind === "processing" && (
+            <>
+              <Alert tone="blue">«En proceso» se registra dentro de un equipo: elige el autoclave o STERRAD e indica el ciclo.</Alert>
+              <Button size="lg" className="w-full" onClick={() => { setStartCycle(true); close(); }}>Elegir equipo e iniciar ciclo</Button>
+            </>
+          )}
+          {dest && dest.kind !== "processing" && <Button size="lg" className="w-full" variant={outOfSeq || skipError ? "danger" : "success"} loading={loading} onClick={() => move(outOfSeq || skipError)}><CheckIcon /> {outOfSeq || skipError ? "Confirmar salto y registrar" : `Registrar en ${dest.name}`}</Button>}
         </div>
       </Modal>
 
@@ -140,6 +148,7 @@ export function BoxActions({ box, latestMove }: { box: InstrumentOverview; lates
           wrongLocationId={latestMove.to_location_id} wrongLocationName={latestMove.to_location_name}
         />
       )}
+      {startCycle && <StartCycleDialog processingOnly presetIds={[box.id]} onClose={() => setStartCycle(false)} />}
     </>
   );
 }
