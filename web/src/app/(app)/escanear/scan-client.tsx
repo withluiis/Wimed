@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { useApp } from "@/components/app-context";
 import { BoxSummary } from "@/components/box-summary";
+import { HeldBoxNotice } from "@/components/held-box-notice";
 import { CorrectMovementDialog } from "@/components/correct-dialog";
 import { DestinationPicker } from "@/components/destination-picker";
 import { QrScanner } from "@/components/qr-scanner";
@@ -209,6 +210,7 @@ export function ScanClient() {
               box={selected}
               actions={<Button variant="ghost" size="sm" onClick={() => { setSelected(null); setPendingDest(null); }}><XIcon width={16} height={16} /> Quitar</Button>}
             />
+            <HeldBoxNotice box={selected} actions={false} />
             <div>
               <p className="mb-2 text-sm font-semibold text-slate-800">2 · ¿A dónde la llevas?</p>
               <DestinationPicker

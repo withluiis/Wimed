@@ -47,7 +47,7 @@ export function StartCycleDialog({ machine, presetIds, processingOnly, onClose, 
     let cancelled = false;
     (async () => {
       const { data } = await supabase.from("machine_overview").select("*").eq("status", "available").order("type").order("name");
-      const list = ((data ?? []) as MachineOverview[]).filter((m) => LOADABLE.includes(m.type) && (!processingOnly || !isWasher(m.type)));
+      const list = ((data ?? []) as MachineOverview[]).filter((m) => !m.blocked && LOADABLE.includes(m.type) && (!processingOnly || !isWasher(m.type)));
       if (!cancelled) setMachines(list);
     })();
     return () => { cancelled = true; };

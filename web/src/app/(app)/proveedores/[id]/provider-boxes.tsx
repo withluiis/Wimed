@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useToast } from "@/components/toast";
-import { Alert, Badge, Button, ButtonLink, Card, EmptyState, Field, StatusBadge, UrgentBadge, inputClass } from "@/components/ui";
+import { Alert, Badge, Button, ButtonLink, Card, EmptyState, Field, HeldBadge, StatusBadge, UrgentBadge, inputClass } from "@/components/ui";
 import { Modal } from "@/components/modal";
 import { friendlyError } from "@/lib/errors";
 import { getSupabase } from "@/lib/supabase/client";
@@ -50,7 +50,7 @@ export function ProviderBoxes({ boxes, canReturn }: { boxes: InstrumentOverview[
               <p className="truncate font-semibold text-slate-900"><span className="font-mono text-sm text-brand-800">{b.id}</span> {b.name}</p>
               <p className="text-xs text-slate-500">{b.location_name ?? "—"}{b.in_machine_name ? ` · en ${b.in_machine_name}` : ""}</p>
             </Link>
-            <div className="flex shrink-0 items-center gap-1.5">{b.is_urgent && <UrgentBadge />}{!b.is_operational && <Badge tone="red">No operativa</Badge>}<StatusBadge status={b.effective_status} /></div>
+            <div className="flex shrink-0 items-center gap-1.5">{b.is_urgent && <UrgentBadge />}{b.held_incident_id && <HeldBadge />}{!b.is_operational && <Badge tone="red">No operativa</Badge>}<StatusBadge status={b.effective_status} /></div>
           </div>
         ))}
       </Card>

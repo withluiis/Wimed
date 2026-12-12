@@ -10,6 +10,7 @@ export interface InstrumentFilters {
   batch?: string;
   spec?: string;
   urgent?: string;
+  held?: string;
   ids?: string[];
 }
 
@@ -31,6 +32,7 @@ export function instrumentQuery(
   if (f.batch) q = q.eq("loan_batch_id", f.batch);
   if (f.spec) q = q.eq("specialty", f.spec);
   if (f.urgent === "1") q = q.eq("is_urgent", true);
+  if (f.held === "1") q = q.not("held_incident_id", "is", null);
   if (f.ids?.length) q = q.in("id", f.ids);
   return q;
 }

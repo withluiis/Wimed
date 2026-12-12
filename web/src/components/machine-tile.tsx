@@ -14,11 +14,13 @@ export function MachineLines({ m }: { m: MachineOverview }) {
   const info = cycleInfo(m, now);
   const accent = TONE_ACCENT[d.tone];
   const boxes = `${m.items_count} caja${Number(m.items_count) === 1 ? "" : "s"}`;
+  const pending = Number(m.incident_held_pending);
   return (
     <>
       <p className={cn("mt-1.5 text-xs font-semibold", accent.text)}>{d.label}</p>
       <p className="text-[11px] text-slate-500">
-        {m.status !== "in_use" ? "Sin carga"
+        {m.blocked ? (pending > 0 ? `Incidente · ${pending} caja${pending === 1 ? "" : "s"} retenida${pending === 1 ? "" : "s"}` : "Incidente por evaluar")
+          : m.status !== "in_use" ? "Sin carga"
           : info.phase === "awaiting" ? <>{boxes} · confirmar resultado</>
           : info.remainingMs !== null ? <>{boxes} · <span className="font-semibold tabular-nums text-slate-700">{formatCountdown(info.remainingMs)}</span></>
           : <>{boxes} · <Elapsed since={m.cycle_started_at} /></>}
@@ -31,7 +33,7 @@ export function MachineLines({ m }: { m: MachineOverview }) {
 export function MachineDot({ m, className }: { m: MachineOverview; className?: string }) {
   const now = useNow();
   const d = machineDisplay(m, now);
-  return <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", TONE_ACCENT[d.tone].dot, m.status === "in_use" && "pulse-urgent", className)} aria-hidden />;
+  return <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", TONE_ACCENT[d.tone].dot, (m.status === "in_use" || m.blocked) && "pulse-urgent", className)} aria-hidden />;
 }
 
 /** Ficha compacta de equipo para el panel. */

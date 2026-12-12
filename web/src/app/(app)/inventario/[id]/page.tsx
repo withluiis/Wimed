@@ -5,7 +5,8 @@ import { ExpiryText } from "@/components/box-summary";
 import { PrinterIcon } from "@/components/icons";
 import { QrSvg } from "@/components/qr";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
-import { Badge, ButtonLink, Card, StatusBadge, UrgentBadge } from "@/components/ui";
+import { HeldBoxNotice } from "@/components/held-box-notice";
+import { Badge, ButtonLink, Card, HeldBadge, StatusBadge, UrgentBadge } from "@/components/ui";
 import { ACTION_LABELS } from "@/lib/labels";
 import { requireActive } from "@/lib/session";
 import type { InstrumentOverview, MovementRow } from "@/lib/types";
@@ -48,6 +49,7 @@ export default async function BoxPage({ params }: { params: Promise<{ id: string
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <StatusBadge status={box.effective_status} />
             {box.is_urgent && <UrgentBadge />}
+            {box.held_incident_id && <HeldBadge />}
             {box.ownership === "external" && <Badge tone="indigo">Externa</Badge>}
             {!box.is_operational && <Badge tone="red">No operativa</Badge>}
             {box.in_machine_name && <Badge tone="violet">En {box.in_machine_name}</Badge>}
@@ -55,6 +57,8 @@ export default async function BoxPage({ params }: { params: Promise<{ id: string
         </div>
         <RealtimeRefresh tables={["instruments", "movements"]} />
       </div>
+
+      <HeldBoxNotice box={box} />
 
       {box.is_urgent && (
         <p className="mb-4 rounded-xl border-2 border-red-500 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -88,7 +92,7 @@ export default async function BoxPage({ params }: { params: Promise<{ id: string
           <ol className="relative ml-3 border-l-2 border-slate-200">
             {history.map((m) => (
               <li key={m.id} className="relative mb-4 pl-5 last:mb-0">
-                <span className={`absolute -left-[7px] top-1.5 h-3 w-3 rounded-full ring-2 ring-card ${m.action === "correction" ? "bg-amber-500" : m.is_urgent ? "bg-red-500" : "bg-brand-500"}`} />
+                <span className={`absolute -left-[7px] top-1.5 h-3 w-3 rounded-full ring-2 ring-card ${m.action === "correction" ? "bg-amber-500" : m.is_urgent || m.action === "hold" ? "bg-red-500" : "bg-brand-500"}`} />
                 <p className="text-sm font-semibold text-slate-900">
                   {ACTION_LABELS[m.action]}
                   {m.to_location_name && m.from_location_id !== m.to_location_id && (<span className="font-normal text-slate-700"> · {m.from_location_name ? `${m.from_location_name} → ` : ""}{m.to_location_name}</span>)}
@@ -96,6 +100,7 @@ export default async function BoxPage({ params }: { params: Promise<{ id: string
                 <p className="text-xs text-slate-500">{formatDateTime(m.created_at)} · {m.operator_name}{m.machine_name ? ` · ${m.machine_name}` : ""}</p>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {m.is_urgent && m.action !== "urgent_off" && <Badge tone="red">Urgente</Badge>}
+                  {m.action === "hold" && <Badge tone="red">Retenida</Badge>}
                   {m.out_of_sequence && <Badge tone="amber">Salto de etapa</Badge>}
                   {m.was_corrected && <Badge tone="amber">Corregido después</Badge>}
                 </div>

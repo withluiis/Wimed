@@ -89,6 +89,15 @@ export function UrgentBadge({ className }: { className?: string }) {
   );
 }
 
+/** Caja retenida por un incidente de equipo: no puede ir a central estéril ni a pabellón hasta ser evaluada. */
+export function HeldBadge({ className }: { className?: string }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-red-700 ring-1 ring-inset ring-red-500/40", className)}>
+      Retenida
+    </span>
+  );
+}
+
 export const inputClass =
   "block w-full rounded-lg border-0 bg-card px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-slate-300 placeholder:text-slate-400 " +
   "focus:ring-2 focus:ring-brand-600 disabled:bg-slate-50 disabled:text-slate-500";

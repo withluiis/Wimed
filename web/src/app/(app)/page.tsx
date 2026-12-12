@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Collapsible } from "@/components/collapsible";
 import { CycleDueBanners } from "@/components/cycle-due-banners";
+import { IncidentBanners } from "@/components/incident-banners";
 import { Elapsed } from "@/components/elapsed";
 import { MachineTile } from "@/components/machine-tile";
 import { AlertIcon, BoltIcon, CheckCircleIcon, SearchIcon, ScanIcon } from "@/components/icons";
@@ -39,13 +40,14 @@ export default async function DashboardPage() {
   const rooms = locs.filter((l) => l.kind === "or_room");
   const outOfService = locs.find((l) => l.kind === "out_of_service");
   const total = locs.reduce((s, l) => s + Number(l.total), 0);
-  const unavailable = machineList.filter((m) => m.status === "maintenance" || m.status === "out_of_service");
+  const unavailable = machineList.filter((m) => !m.blocked && (m.status === "maintenance" || m.status === "out_of_service"));
+  const blockedMachines = machineList.filter((m) => m.blocked);
 
   // Prioridad 1: alertas críticas (equipos fuera de servicio). El aviso masivo de «vencidas» se quitó a pedido:
   // las fechas de esterilización se irán actualizando a medida que se escaneen las cajas.
   const alerts: Array<{ key: string; text: string; href: string; tone: "amber" | "slate" }> = [];
   if (unavailable.length > 0) alerts.push({ key: "mach", text: `${unavailable.length} equipo(s) no disponible(s): ${unavailable.map((m) => m.name).join(", ")}`, href: "/equipos", tone: "slate" });
-  const allClear = alerts.length === 0 && urgentBoxes.length === 0;
+  const allClear = alerts.length === 0 && urgentBoxes.length === 0 && blockedMachines.length === 0;
 
   return (
     <div className="space-y-4">
@@ -55,7 +57,8 @@ export default async function DashboardPage() {
         actions={<RealtimeRefresh tables={["instruments", "movements", "machines", "machine_cycles"]} />}
       />
 
-      {/* 1 · Alertas críticas */}
+      {/* 1 · Alertas críticas: equipos bloqueados (rojo) y ciclos por confirmar (amarillo) */}
+      <IncidentBanners machines={machineList} />
       <CycleDueBanners machines={machineList} calm={allClear} />
       {!allClear && (
         <>

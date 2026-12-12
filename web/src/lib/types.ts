@@ -11,7 +11,10 @@ export type MachineType = "autoclave" | "washer" | "peroxide" | "ultrasound" | "
 export type MachineStatus = "available" | "in_use" | "maintenance" | "out_of_service";
 export type MovementAction =
   | "created" | "intake" | "move" | "correction" | "machine_load" | "machine_unload"
-  | "urgent_on" | "urgent_off" | "return_to_provider";
+  | "urgent_on" | "urgent_off" | "return_to_provider" | "hold" | "hold_release";
+export type IncidentKind = "cycle_failure" | "indicator_failure" | "mechanical" | "other";
+export type IncidentStatus = "open" | "resolved";
+export type IncidentOutcome = "operational" | "maintenance" | "out_of_service";
 
 export interface Profile {
   id: string;
@@ -61,6 +64,11 @@ export interface InstrumentOverview {
   created_at: string;
   in_machine_name: string | null;
   in_cycle_id: string | null;
+  /** Retención por un incidente de equipo (null = no está retenida). */
+  held_incident_id: string | null;
+  held_at: string | null;
+  held_reason: string | null;
+  held_machine_name: string | null;
 }
 
 export interface MovementRow {
@@ -99,6 +107,32 @@ export interface MachineOverview {
   cycle_duration_min: number | null;
   cycle_expected_end_at: string | null;
   cycle_phase: "running" | "awaiting_confirmation" | null;
+  /** Equipo bloqueado: tiene un incidente abierto que esterilización debe evaluar. */
+  blocked: boolean;
+  incident_id: string | null;
+  incident_kind: IncidentKind | null;
+  incident_description: string | null;
+  incident_opened_at: string | null;
+  incident_opened_by: string | null;
+  incident_cycle_id: string | null;
+  incident_held_pending: number;
+}
+
+export interface IncidentRow {
+  id: string;
+  machine_id: string;
+  cycle_id: string | null;
+  kind: IncidentKind;
+  description: string;
+  status: IncidentStatus;
+  opened_at: string;
+  opened_by_name: string;
+  held_count: number;
+  resolved_at: string | null;
+  resolved_by_name: string | null;
+  outcome: IncidentOutcome | null;
+  resolution_notes: string | null;
+  machines: { name: string } | null;
 }
 
 export interface LocationCount {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { StatusBadge, UrgentBadge, Badge } from "./ui";
+import { StatusBadge, UrgentBadge, Badge, HeldBadge } from "./ui";
 import { daysUntil, formatDate } from "@/lib/utils";
 import type { InstrumentOverview } from "@/lib/types";
 
@@ -26,6 +26,7 @@ export function BoxSummary({ box, href, actions }: { box: InstrumentOverview; hr
         <div className="flex flex-wrap items-center gap-1.5">
           <StatusBadge status={box.effective_status} />
           {box.is_urgent && <UrgentBadge />}
+          {box.held_incident_id && <HeldBadge />}
           {box.ownership === "external" && <Badge tone="indigo">Externa · {box.provider_name}</Badge>}
           {!box.is_operational && <Badge tone="red">No operativa</Badge>}
           {box.in_machine_name && <Badge tone="violet">En {box.in_machine_name}</Badge>}

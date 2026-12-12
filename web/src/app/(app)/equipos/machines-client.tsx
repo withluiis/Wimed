@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useApp } from "@/components/app-context";
 import { DestinationPicker } from "@/components/destination-picker";
 import { PlusIcon } from "@/components/icons";
+import { EvaluateIncidentDialog, ReportIncidentDialog } from "@/components/incident-dialogs";
 import { Modal } from "@/components/modal";
 import { CycleTimer } from "@/components/cycle-timer";
 import { MachineDot, MachineLines } from "@/components/machine-tile";
@@ -14,9 +15,9 @@ import { cycleInfo, formatCountdown, machineDisplay } from "@/lib/cycle";
 import { useNow } from "@/lib/use-now";
 import { friendlyError } from "@/lib/errors";
 import { isStaff } from "@/lib/flow";
-import { LOADABLE, MACHINE_STATUS_META, MACHINE_TYPES, MACHINE_TYPE_LABELS, TONE_ACCENT } from "@/lib/labels";
+import { INCIDENT_KIND_LABELS, LOADABLE, MACHINE_STATUS_META, MACHINE_TYPES, MACHINE_TYPE_LABELS, TONE_ACCENT } from "@/lib/labels";
 import { getSupabase } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 import type { AppLocation, MachineOverview, MachineType } from "@/lib/types";
 
 export interface CycleItem { id: string; name: string; is_urgent: boolean; location_name: string | null; in_cycle_id: string }
@@ -27,6 +28,8 @@ type Dlg =
   | { kind: "load"; machine: MachineOverview }
   | { kind: "finish"; machine: MachineOverview; items: CycleItem[] }
   | { kind: "remove"; machine: MachineOverview; item: CycleItem }
+  | { kind: "report"; machine: MachineOverview }
+  | { kind: "evaluate"; machine: MachineOverview }
   | { kind: "add" }
   | null;
 
@@ -60,7 +63,7 @@ export function MachinesBoard({ machines, items }: { machines: MachineOverview[]
     router.refresh();
   }
 
-  const defaultId = machines.find((m) => m.status === "in_use")?.id ?? null;
+  const defaultId = machines.find((m) => m.blocked)?.id ?? machines.find((m) => m.status === "in_use")?.id ?? null;
   const activeId = pickedId === null ? defaultId : pickedId || null;
   const activeMachine = machines.find((m) => m.id === activeId) ?? null;
 
@@ -69,8 +72,10 @@ export function MachinesBoard({ machines, items }: { machines: MachineOverview[]
     const d = machineDisplay(m, now);
     const info = cycleInfo(m, now);
     const loadable = LOADABLE.includes(m.type);
+    const free = m.status === "available" && !m.blocked;
+    const pending = Number(m.incident_held_pending);
     return (
-      <Card key={m.id} className={cn("relative flex min-w-0 flex-col overflow-hidden p-4 pl-5", m.status === "in_use" && (d.awaiting ? "ring-amber-500/60" : "ring-sky-500/50"))}>
+      <Card key={m.id} className={cn("relative flex min-w-0 flex-col overflow-hidden p-4 pl-5", m.blocked ? "ring-red-500/60" : m.status === "in_use" && (d.awaiting ? "ring-amber-500/60" : "ring-sky-500/50"))}>
         <span className={cn("absolute inset-y-0 left-0 w-1", TONE_ACCENT[d.tone].bar)} aria-hidden />
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -79,6 +84,18 @@ export function MachinesBoard({ machines, items }: { machines: MachineOverview[]
           </div>
           <Badge tone={d.tone}>{d.label}</Badge>
         </div>
+
+        {m.blocked && (
+          <div className="mt-3 flex-1"><div className="rounded-lg bg-red-500/10 px-3 py-2.5 text-sm text-red-800 ring-1 ring-red-500/40">
+            <p className="font-bold">{m.incident_kind ? INCIDENT_KIND_LABELS[m.incident_kind] : "Incidente abierto"}</p>
+            {m.incident_description && <p className="mt-0.5">«{m.incident_description}»</p>}
+            <p className="mt-1 text-xs text-red-700">
+              Abierto {formatDateTime(m.incident_opened_at)}{m.incident_opened_by ? ` por ${m.incident_opened_by}` : ""}
+              {pending > 0 ? ` · ${pending} caja${pending === 1 ? "" : "s"} retenida${pending === 1 ? "" : "s"} por evaluar` : ""}
+            </p>
+            {!staff && <p className="mt-1 text-xs font-semibold">Esterilización debe evaluarlo antes de volver a usarlo.</p>}
+          </div></div>
+        )}
 
         {m.status === "in_use" && (
           <div className="mt-3 flex-1 space-y-3">
@@ -99,14 +116,16 @@ export function MachinesBoard({ machines, items }: { machines: MachineOverview[]
 
         {staff && (
           <div className="mt-4 flex flex-wrap gap-2">
-            {m.status === "available" && loadable && <Button size="sm" onClick={() => setDlg({ kind: "load", machine: m })}>Registrar inicio de ciclo</Button>}
-            {m.status === "available" && <Button size="sm" variant="secondary" loading={busyId === m.id} onClick={() => setStatus(m, "maintenance")}>Mantención</Button>}
+            {m.blocked && <Button size="sm" variant="danger" onClick={() => setDlg({ kind: "evaluate", machine: m })}>Evaluar y cerrar incidente</Button>}
+            {free && loadable && <Button size="sm" onClick={() => setDlg({ kind: "load", machine: m })}>Registrar inicio de ciclo</Button>}
+            {free && <Button size="sm" variant="secondary" loading={busyId === m.id} onClick={() => setStatus(m, "maintenance")}>Mantención</Button>}
             {m.status === "in_use" && (
               <Button size="sm" variant={d.awaiting || info.endMs === null ? "success" : "secondary"} onClick={() => setDlg({ kind: "finish", machine: m, items: inside })}>
                 {d.awaiting ? "Confirmar resultado" : info.endMs === null ? "Finalizar ciclo" : "Confirmar antes de tiempo"}
               </Button>
             )}
-            {(m.status === "maintenance" || m.status === "out_of_service") && <Button size="sm" loading={busyId === m.id} onClick={() => setStatus(m, "available")}>Dejar disponible</Button>}
+            {!m.blocked && (m.status === "maintenance" || m.status === "out_of_service") && <Button size="sm" loading={busyId === m.id} onClick={() => setStatus(m, "available")}>Dejar disponible</Button>}
+            {!m.blocked && <Button size="sm" variant="ghost" className="text-red-700" onClick={() => setDlg({ kind: "report", machine: m })}>Reportar incidente</Button>}
           </div>
         )}
       </Card>
@@ -118,7 +137,7 @@ export function MachinesBoard({ machines, items }: { machines: MachineOverview[]
       {byType.length > 0 && (
         <div className="mb-4 grid grid-cols-3 gap-2 md:gap-3">
           {byType.map(({ type, list }) => {
-            const free = list.filter((m) => m.status === "available").length;
+            const free = list.filter((m) => m.status === "available" && !m.blocked).length;
             return (
               <Card key={type} className="p-3 md:p-4">
                 <p className="text-[10px] font-semibold uppercase leading-tight tracking-wide text-slate-500 md:text-xs">{MACHINE_TYPE_LABELS[type].many}</p>
@@ -177,6 +196,8 @@ export function MachinesBoard({ machines, items }: { machines: MachineOverview[]
       {dlg?.kind === "load" && <StartCycleDialog machine={dlg.machine} onClose={() => setDlg(null)} />}
       {dlg?.kind === "finish" && <FinishDialog machine={dlg.machine} items={dlg.items} onClose={() => setDlg(null)} />}
       {dlg?.kind === "remove" && <RemoveDialog machine={dlg.machine} item={dlg.item} onClose={() => setDlg(null)} />}
+      {dlg?.kind === "report" && <ReportIncidentDialog machine={dlg.machine} onClose={() => setDlg(null)} />}
+      {dlg?.kind === "evaluate" && <EvaluateIncidentDialog machine={dlg.machine} onClose={() => setDlg(null)} />}
       {dlg?.kind === "add" && <AddMachineDialog onClose={() => setDlg(null)} />}
     </>
   );
@@ -195,8 +216,8 @@ function FinishDialog({ machine, items, onClose }: { machine: MachineOverview; i
   const washer = isWasher(machine.type);
 
   const effect = success === null ? null : washer
-    ? success ? "Las cajas pasan a Área de armado." : "Las cajas se quedan en lavado para repetir el proceso."
-    : success ? "Las cajas quedan ESTÉRILES en la central, con su fecha de vencimiento." : "Las cajas vuelven a Área de armado y quedan marcadas como reproceso URGENTE.";
+    ? success ? "Las cajas pasan a Área de armado." : "Las cajas se quedan en lavado para repetir el proceso. El equipo quedará BLOQUEADO por un incidente hasta que esterilización lo evalúe."
+    : success ? "Las cajas quedan ESTÉRILES en la central, con su fecha de vencimiento." : "Las cajas vuelven a Área de armado y quedan marcadas como reproceso URGENTE. El equipo quedará BLOQUEADO por un incidente hasta que esterilización lo evalúe.";
 
   async function submit() {
     if (success === null) return setError("Indica si el ciclo fue correcto o falló.");
@@ -204,7 +225,8 @@ function FinishDialog({ machine, items, onClose }: { machine: MachineOverview; i
     const { error } = await getSupabase().rpc("finish_cycle", { p_cycle: machine.cycle_id, p_success: success, p_notes: notes.trim() || null });
     setLoading(false);
     if (error) return setError(friendlyError(error));
-    toast.success(`${machine.name} disponible. ${items.length} caja(s) actualizadas.`);
+    if (success) toast.success(`${machine.name} disponible. ${items.length} caja(s) actualizadas.`);
+    else toast.alert(`${machine.name} bloqueado por incidente. ${items.length} caja(s) vuelven a reprocesarse.`);
     onClose();
     router.refresh();
   }
@@ -223,9 +245,11 @@ function FinishDialog({ machine, items, onClose }: { machine: MachineOverview; i
           <button type="button" onClick={() => setSuccess(false)} className={cn("rounded-xl border-2 px-3 py-4 text-sm font-bold", success === false ? "border-red-600 bg-red-50 text-red-800" : "border-slate-200 text-slate-700")}>✕ Ciclo fallido</button>
         </div>
         {effect && <Alert tone={success ? "green" : "amber"}>{effect}</Alert>}
-        <Field label="Observaciones (opcional)"><input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} className={inputClass} /></Field>
+        <Field label={success === false ? "¿Qué falló? (queda en el incidente)" : "Observaciones (opcional)"}>
+          <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} className={inputClass} placeholder={success === false ? "Ej.: falla de vacío" : undefined} />
+        </Field>
         {error && <Alert>{error}</Alert>}
-        <div className="flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button onClick={submit} loading={loading}>Confirmar resultado</Button></div>
+        <div className="flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button variant={success === false ? "danger" : "primary"} onClick={submit} loading={loading}>{success === false ? "Registrar fallo y bloquear equipo" : "Confirmar resultado"}</Button></div>
       </div>
     </Modal>
   );

@@ -28,6 +28,7 @@ supabase/
    4. `supabase/migrations/20261211000200_restrict_signup_email_domain.sql` (solo correos `@redsalud.cl`)
    5. `supabase/migrations/20261211000300_cycle_timing.sql` (ciclos con número, duración y hora de término)
    6. `supabase/migrations/20261211000400_seed_default_machines.sql` (3 autoclaves, 2 lavadoras y 1 STERRAD; idempotente)
+   7. `supabase/migrations/20261211000500_incidents.sql` (incidentes de equipo: bloqueo, retención de cajas y evaluación)
 3. En *Authentication → URL Configuration* agrega tu dominio de Vercel como *Site URL* y en *Redirect URLs*.
    Deja la confirmación de correo activada.
 4. Regístrate en la app y luego ejecuta `supabase/seed/bootstrap_admin.sql` (cambia el correo) para
@@ -63,6 +64,8 @@ La cámara del teléfono solo funciona con **HTTPS** (Vercel ya lo da) o `localh
 | Marcar reproceso urgente | Todos | Se ve en el panel hasta que la caja vuelve a estar estéril |
 | Corregir un movimiento | Personal de esterilización/admin siempre; los demás solo el suyo dentro de 30 min | Queda registrado como corrección |
 | Equipos: registrar inicio de ciclo (número, programa, duración, cajas), confirmar resultado, mantención | Esterilización/admin | La hora de término se guarda en el servidor: la cuenta regresiva sigue aunque se cierre la app. Al cumplirse el tiempo el equipo queda «pendiente de confirmar» (amarillo) y **las cajas no se liberan solas**. Resultado OK de autoclave/peróxido → caja estéril con vencimiento; fallido → armado + urgente |
+| Reportar un incidente de equipo (falla mecánica, indicador biológico/químico positivo, otro) | Esterilización/admin | El equipo queda **bloqueado** (no se pueden iniciar ciclos ni cambiarle el estado) hasta evaluarlo. Un ciclo fallido abre el incidente solo. Si se indica un ciclo terminado se **retienen** sus cajas que siguen en central estéril, bodega estéril o pabellón (`BOX_HELD` impide moverlas a esos destinos) |
+| Evaluar un incidente | Esterilización/admin | Cada caja retenida se reprocesa (vuelve a armado, o a área sucia si estaba en pabellón, como urgente) o se libera con justificación escrita. Luego se cierra el incidente indicando si el equipo queda operativo, en mantención o fuera de servicio. Todo queda en el historial y la auditoría |
 | Dejar una caja «En proceso» | Esterilización/admin | Siempre pasa por un equipo (`start_cycle`); `register_movement` rechaza ese destino con `MACHINE_REQUIRED` |
 | Ingreso de proveedor, devolución, nueva caja, editar | Esterilización/admin | Cajas externas: `EXT-<CÓDIGO>-NNN` |
 | Usuarios | Admin | |

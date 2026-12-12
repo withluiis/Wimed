@@ -234,6 +234,29 @@ select test.assert((select location_code = 'ARMADO' and is_urgent and status = '
   'ciclo fallido → vuelve a ARMADO marcado urgente');
 select test.assert((select count(*) filter (where status = 'available' and type = 'autoclave') = 4 from public.machine_overview), '4 autoclaves disponibles al terminar');
 
+-- Fase 3: un ciclo fallido abre un incidente solo y deja el equipo bloqueado hasta evaluarlo
+select test.assert((select blocked and incident_kind = 'cycle_failure' and incident_description = 'Falla de vacío'
+                           and incident_held_pending = 0 and incident_opened_by = 'Sergio Esteril' and incident_cycle_id is not null
+                    from public.machine_overview where name = 'Autoclave 2'),
+  'ciclo fallido abre un incidente automático y bloquea el equipo');
+select test.assert((select count(*) filter (where blocked) = 1 from public.machine_overview), 'solo el equipo con incidente aparece bloqueado');
+select test.expect_error($$select public.start_cycle((select id from public.machines where name = 'Autoclave 2'), array['WIM-T001'], 'B-1', 18)$$, 'MACHINE_BLOCKED');
+select test.expect_error($$select public.load_machine((select id from public.machines where name = 'Autoclave 2'), array['WIM-T001'])$$, 'MACHINE_BLOCKED');
+select test.expect_error($$select public.set_machine_status((select id from public.machines where name = 'Autoclave 2'), 'available')$$, 'MACHINE_BLOCKED');
+select test.expect_error($$select public.set_machine_status((select id from public.machines where name = 'Autoclave 2'), 'maintenance')$$, 'MACHINE_BLOCKED');
+select test.expect_error($$select public.open_incident((select id from public.machines where name = 'Autoclave 2'), 'other', 'Otro problema')$$, 'INCIDENT_ALREADY_OPEN');
+select test.expect_error($$select public.resolve_incident((select incident_id from public.machine_overview where name = 'Autoclave 2'), 'operational', '  ')$$, 'REASON_REQUIRED');
+select test.expect_error($$select public.resolve_incident((select incident_id from public.machine_overview where name = 'Autoclave 2'), null, 'Revisado')$$, 'OUTCOME_REQUIRED');
+select test.expect_error($$select public.resolve_incident(gen_random_uuid(), 'operational', 'Revisado')$$, 'INCIDENT_NOT_FOUND');
+select public.resolve_incident((select incident_id from public.machine_overview where name = 'Autoclave 2'), 'operational', 'Se revisó el sello; prueba de vacío OK');
+select test.assert((select not blocked and status = 'available' and incident_id is null from public.machine_overview where name = 'Autoclave 2'),
+  'evaluado como operativo: el equipo vuelve a quedar disponible');
+select test.assert((select status = 'resolved' and outcome = 'operational' and resolved_by_name = 'Sergio Esteril' and resolved_at is not null
+                           and resolution_notes like 'Se revisó el sello%'
+                    from public.machine_incidents where machine_id = (select id from public.machines where name = 'Autoclave 2')),
+  'la evaluación queda registrada: resultado, notas, quién y cuándo');
+select test.expect_error($$select public.resolve_incident((select id from public.machine_incidents limit 1), 'operational', 'otra vez')$$, 'INCIDENT_NOT_OPEN');
+
 -- retirar una caja de un ciclo en curso
 select public.load_machine((select id from public.machines where name = 'Autoclave 3'), array['WIM-T001','WIM-T002'], null, true);   -- T002 está en estéril: etapa incorrecta confirmada
 select test.expect_error($$select public.remove_from_cycle((select cycle_id from public.machine_overview where name = 'Autoclave 3'), 'WIM-T002', test.loc('CENTRAL_ESTERIL'))$$, 'USE_FINISH_CYCLE');
@@ -276,7 +299,7 @@ select test.login('00000000-0000-0000-0000-0000000000a2');
 select public.register_movement('WIM-T001', test.loc('ARMADO'));   -- vuelve de estéril a armado para otro ciclo
 select public.start_cycle((select id from public.machines where name = 'Autoclave 2'), array['WIM-T001'], '2045', 30);   -- mismo número que en otro equipo: permitido
 select test.logout();
-update public.machine_cycles set expected_end_at = now() - interval '1 minute', started_at = now() - interval '31 minutes'
+update public.machine_cycles set expected_end_at = now() - interval '1 minute'
  where cycle_number = '2045' and status = 'running';   -- simula el paso del tiempo (como dueño de la base)
 select test.login('00000000-0000-0000-0000-0000000000a2');
 select test.assert((select cycle_phase = 'awaiting_confirmation' and status = 'in_use' and items_count = 1 from public.machine_overview where name = 'Autoclave 2'),
@@ -297,6 +320,113 @@ select public.load_machine((select id from public.machines where name = 'Autocla
 select test.assert((select cycle_number is null and cycle_expected_end_at is null and cycle_phase = 'running' from public.machine_overview where name = 'Autoclave 3'),
   'ciclo cargado con la función antigua: sin número ni término estimado, sin romper la vista');
 select public.finish_cycle((select cycle_id from public.machine_overview where name = 'Autoclave 3'), true);
+select test.logout();
+
+-- ------------------------------------------- Fase 3: incidentes y retención --
+select test.login('00000000-0000-0000-0000-0000000000a2');
+select test.expect_error($$select public.open_incident((select id from public.machines where name = 'Autoclave 2'), 'other', 'ab')$$, 'INVALID_DESCRIPTION');
+select test.expect_error($$select public.open_incident(gen_random_uuid(), 'other', 'Equipo inexistente')$$, 'MACHINE_NOT_FOUND');
+select test.expect_error($$select public.open_incident((select id from public.machines where name = 'Autoclave 2'), 'other', 'Ciclo ajeno', gen_random_uuid())$$, 'CYCLE_NOT_FOUND');
+select test.expect_error($$select public.open_incident((select id from public.machines where name = 'Autoclave 2'), 'other', 'Ciclo de otro equipo',
+  (select id from public.machine_cycles where program = 'Programa antiguo'))$$, 'CYCLE_NOT_FOUND');
+
+-- A) indicador biológico positivo en un ciclo ya terminado: se retienen las cajas que siguen en estéril/pabellón
+select public.register_movement('WIM-T001', test.loc('PAB1'));   -- T001 ya salió a pabellón; T002 sigue en central estéril
+select public.open_incident((select id from public.machines where name = 'Autoclave 2'), 'indicator_failure', 'Indicador biológico positivo',
+  (select id from public.machine_cycles where cycle_number = '2045' and machine_id = (select id from public.machines where name = 'Autoclave 2')));
+select test.assert((select blocked and incident_kind = 'indicator_failure' and incident_held_pending = 1 from public.machine_overview where name = 'Autoclave 2'),
+  'incidente sobre ciclo terminado: equipo bloqueado y 1 caja retenida pendiente');
+select test.assert((select held_incident_id is not null and held_reason = 'Indicador biológico positivo' and held_machine_name = 'Autoclave 2' and location_code = 'PAB1'
+                    from public.instrument_overview where id = 'WIM-T001'), 'la caja del ciclo queda retenida (sigue en pabellón) con motivo y equipo');
+select test.assert((select held_incident_id is null from public.instrument_overview where id = 'WIM-T002'), 'otra caja (de otro ciclo) no se retiene');
+select test.assert((select held_count = 1 from public.machine_incidents where kind = 'indicator_failure'), 'el incidente guarda cuántas cajas retuvo');
+select test.assert((select count(*) = 1 and bool_and(notes like 'Retenida por incidente en Autoclave 2: Indicador biológico positivo%') from public.movements where instrument_id = 'WIM-T001' and action = 'hold'),
+  'la retención queda en el historial de la caja');
+select test.expect_error($$select public.register_movement('WIM-T001', test.loc('PAB2'))$$, 'BOX_HELD');
+select test.expect_error($$select public.register_movement('WIM-T001', test.loc('CENTRAL_ESTERIL'), null, null, true)$$, 'BOX_HELD');
+select test.expect_error($$select public.register_movement('WIM-T001', test.loc('BODEGA_ESTERIL'), null, null, true)$$, 'BOX_HELD');
+select test.assert((select location_code = 'PAB1' and held_incident_id is not null from public.instrument_overview where id = 'WIM-T001'), 'los intentos rechazados no mueven la caja ni levantan la retención');
+select test.expect_error($$select public.resolve_incident((select incident_id from public.machine_overview where name = 'Autoclave 2'), 'maintenance', 'Se envía a mantención')$$, 'HELD_BOXES_PENDING');
+select test.expect_error($$select public.release_held_box('WIM-T002', true)$$, 'NOT_HELD');
+select test.expect_error($$select public.release_held_box('NO-EXISTE', true)$$, 'INSTRUMENT_NOT_FOUND');
+select public.release_held_box('WIM-T001', true, 'Reprocesar completo');
+select test.assert((select location_code = 'RECEPCION' and is_urgent and status = 'dirty' and held_incident_id is null and sterilized_at is null
+                    from public.instrument_overview where id = 'WIM-T001'),
+  'reprocesar una caja retenida que estaba en pabellón: vuelve al área sucia, urgente y sin retención');
+select test.assert((select count(*) = 1 and bool_and(to_location_id = test.loc('RECEPCION')) from public.movements where instrument_id = 'WIM-T001' and action = 'hold_release' and notes = 'Reprocesar completo'),
+  'la liberación queda en el historial de la caja');
+select public.resolve_incident((select incident_id from public.machine_overview where name = 'Autoclave 2'), 'maintenance', 'Se envía a mantención preventiva');
+select test.assert((select status = 'maintenance' and not blocked from public.machine_overview where name = 'Autoclave 2'), 'evaluado como mantención: el equipo queda en mantención');
+select public.set_machine_status((select id from public.machines where name = 'Autoclave 2'), 'available');
+
+-- B) cajas retenidas en central estéril: liberar sin reprocesar exige justificación y la caja sigue estéril
+select public.open_incident((select id from public.machines where name = 'Autoclave 3'), 'indicator_failure', 'Control biológico dudoso',
+  (select id from public.machine_cycles where program = 'Programa antiguo'));
+select test.assert((select held_incident_id is not null and location_code = 'CENTRAL_ESTERIL' and status = 'sterile' from public.instrument_overview where id = 'WIM-T002'),
+  'caja estéril del ciclo queda retenida sin cambiar de lugar ni de estado');
+select test.expect_error($$select public.release_held_box('WIM-T002', false)$$, 'REASON_REQUIRED');
+select test.expect_error($$select public.release_held_box('WIM-T002', false, 'ok')$$, 'REASON_REQUIRED');
+select public.release_held_box('WIM-T002', false, 'Repetición del control: negativo');
+select test.assert((select held_incident_id is null and location_code = 'CENTRAL_ESTERIL' and status = 'sterile' and expires_at > now() from public.instrument_overview where id = 'WIM-T002'),
+  'liberada sin reprocesar: sigue estéril y vigente');
+select test.assert((select count(*) = 1 and bool_and(notes = 'Liberada sin reprocesar: Repetición del control: negativo') from public.movements where instrument_id = 'WIM-T002' and action = 'hold_release'),
+  'la liberación sin reprocesar queda con su justificación');
+select public.register_movement('WIM-T002', test.loc('PAB1'));
+select public.register_movement('WIM-T002', test.loc('CENTRAL_ESTERIL'));   -- vuelve a central: ya no está retenida
+select public.resolve_incident((select incident_id from public.machine_overview where name = 'Autoclave 3'), 'operational', 'Control repetido negativo');
+
+-- B2) sin retener cajas
+select public.open_incident((select id from public.machines where name = 'Autoclave 3'), 'indicator_failure', 'Aviso sin retención',
+  (select id from public.machine_cycles where program = 'Programa antiguo'), false);
+select test.assert((select held_count = 0 and status = 'open' from public.machine_incidents where description = 'Aviso sin retención')
+                   and (select held_incident_id is null from public.instruments where id = 'WIM-T002'), 'con p_hold_boxes en falso no se retiene ninguna caja');
+select public.resolve_incident((select incident_id from public.machine_overview where name = 'Autoclave 3'), 'operational', 'Sin novedades');
+
+-- E) una caja retenida que se reprocesa por la vía normal pierde la retención; corregir ese movimiento no la salta
+select public.open_incident((select id from public.machines where name = 'Autoclave 3'), 'other', 'Revisión de rutina del equipo',
+  (select id from public.machine_cycles where program = 'Programa antiguo'));
+select test.assert((select held_incident_id is not null from public.instruments where id = 'WIM-T002'), 'una caja ya liberada puede volver a retenerse en otro incidente');
+select public.register_movement('WIM-T002', test.loc('RECEPCION'));
+select test.assert((select held_incident_id is null and held_at is null and location_code = 'RECEPCION' from public.instrument_overview where id = 'WIM-T002'),
+  'mover una caja retenida a reprocesar (área sucia) levanta la retención');
+select test.expect_error($$select public.correct_movement((select id from public.movements where instrument_id = 'WIM-T002' and action = 'move' order by created_at desc limit 1), test.loc('PAB1'), 'Corrección de prueba')$$, 'BOX_HELD');
+select test.assert((select location_code = 'RECEPCION' and held_incident_id is null from public.instrument_overview where id = 'WIM-T002'), 'la corrección rechazada no cambia nada');
+select public.resolve_incident((select incident_id from public.machine_overview where name = 'Autoclave 3'), 'operational', 'Sin hallazgos');
+
+-- C) incidente mecánico sin ciclo: bloquea y se evalúa como fuera de servicio
+select public.open_incident((select id from public.machines where name = 'Lavadora 1'), 'mechanical', 'Fuga de agua en la puerta');
+select test.assert((select blocked and incident_cycle_id is null and incident_held_pending = 0 from public.machine_overview where name = 'Lavadora 1'), 'incidente mecánico sin ciclo bloquea el equipo');
+select test.expect_error($$select public.load_machine((select id from public.machines where name = 'Lavadora 1'), array['WIM-C001'])$$, 'MACHINE_BLOCKED');
+select public.resolve_incident((select incident_id from public.machine_overview where name = 'Lavadora 1'), 'out_of_service', 'Requiere cambio de sello; sin fecha');
+select test.assert((select status = 'out_of_service' and not blocked from public.machine_overview where name = 'Lavadora 1'), 'evaluado como fuera de servicio: el equipo queda fuera de servicio');
+select public.set_machine_status((select id from public.machines where name = 'Lavadora 1'), 'available');
+
+-- D) incidente con un ciclo en curso: el ciclo se anula y sus cajas vuelven a armado como urgentes
+select public.register_movement('WIM-T001', test.loc('LAVADO'));
+select public.register_movement('WIM-T001', test.loc('ARMADO'));
+select public.start_cycle((select id from public.machines where name = 'Autoclave 1'), array['WIM-T001'], '3001', 30);
+select public.open_incident((select id from public.machines where name = 'Autoclave 1'), 'mechanical', 'Alarma de presión durante el ciclo');
+select test.assert((select blocked and cycle_id is null and incident_cycle_id is not null and incident_held_pending = 0 from public.machine_overview where name = 'Autoclave 1'),
+  'incidente con ciclo en curso: equipo bloqueado y sin ciclo activo');
+select test.assert((select status = 'failed' and ended_by_name = 'Sergio Esteril' from public.machine_cycles where cycle_number = '3001'), 'el ciclo en curso queda como fallido');
+select test.assert((select location_code = 'ARMADO' and is_urgent and status = 'assembling' and in_machine_name is null from public.instrument_overview where id = 'WIM-T001'),
+  'las cajas del ciclo anulado vuelven a armado como urgentes');
+select test.expect_error($$select public.start_cycle((select id from public.machines where name = 'Autoclave 1'), array['WIM-T001'], '3002', 30)$$, 'MACHINE_BLOCKED');
+select public.resolve_incident((select incident_id from public.machine_overview where name = 'Autoclave 1'), 'operational', 'Sensor de presión recalibrado');
+select test.assert((select count(*) filter (where blocked) = 0 from public.machine_overview), 'sin incidentes abiertos no queda ningún equipo bloqueado');
+select test.assert((select count(*) = 7 from public.machine_incidents where status = 'resolved') and (select count(*) = 7 from public.machine_incidents),
+  'quedan 7 incidentes evaluados en el registro (1 automático por ciclo fallido y 6 abiertos a mano)');
+select test.expect_error($$update public.machine_incidents set description = 'cambiado'$$, 'permission denied');
+select test.logout();
+
+-- incidentes: solo esterilización y administración los gestionan; el resto los ve
+select test.login('00000000-0000-0000-0000-0000000000a3');
+select test.expect_error($$select public.open_incident((select id from public.machines where name = 'Autoclave 1'), 'other', 'Intento de enfermería')$$, 'FORBIDDEN');
+select test.expect_error($$select public.release_held_box('WIM-T001', true)$$, 'FORBIDDEN');
+select test.expect_error($$select public.resolve_incident((select id from public.machine_incidents limit 1), 'operational', 'Intento')$$, 'FORBIDDEN');
+select test.expect_error($$insert into public.machine_incidents (center_id, machine_id, kind, description, opened_by_name)
+  values ('RED_SALUD_TEMUCO', (select id from public.machines limit 1), 'other', 'directo', 'x')$$, 'permission denied');
+select test.assert((select count(*) = 7 from public.machine_incidents), 'enfermería puede ver el registro de incidentes');
 select test.logout();
 
 -- pabellón / enfermería no pueden iniciar ciclos
@@ -355,12 +485,15 @@ select test.assert((select count(*) = 0 from public.machines), 'otro centro no v
 select test.assert((select count(*) = 1 from public.centers), 'solo ve su centro');
 select test.expect_error($$select public.register_movement('WIM-C001', (select id from public.locations where code = 'PAB1' limit 1))$$, 'INSTRUMENT_NOT_FOUND');
 select test.expect_error($$select public.approve_user('00000000-0000-0000-0000-0000000000a5', 'admin')$$, 'USER_NOT_FOUND');
+select test.assert((select count(*) = 0 from public.machine_incidents), 'otro centro no ve incidentes ajenos');
+select test.expect_error($$select public.open_incident((select id from public.machines limit 1), 'other', 'Intento entre centros')$$, 'MACHINE_NOT_FOUND');
 select test.logout();
 
 -- ---------------------------------------------------------------- auditoría ---
 select test.login('00000000-0000-0000-0000-0000000000a1');
 select test.assert((select count(*) > 0 from public.audit_log where entity = 'profiles'), 'admin ve auditoría de cambios de usuarios');
 select test.assert((select count(*) > 0 from public.audit_log where entity = 'machines'), 'auditoría registra alta de equipos');
+select test.assert((select count(*) >= 12 from public.audit_log where entity = 'machine_incidents'), 'auditoría registra apertura y evaluación de incidentes');
 select test.assert((select count(*) > 0 from public.audit_log where entity = 'instruments' and entity_id = 'WIM-T002'), 'auditoría registra edición de instrumental');
 select test.logout();
 
@@ -369,7 +502,14 @@ set local role anon;
 select test.expect_error($$select * from public.instruments$$, 'permission denied');
 select test.expect_error($$select public.register_movement('X', gen_random_uuid())$$, 'permission denied');
 select test.expect_error($$select public.start_cycle(gen_random_uuid(), array['X'], '1', 10)$$, 'permission denied');
+select test.expect_error($$select public.open_incident(gen_random_uuid(), 'other', 'anon')$$, 'permission denied');
+select test.expect_error($$select public.resolve_incident(gen_random_uuid(), 'operational', 'anon')$$, 'permission denied');
+select test.expect_error($$select public.release_held_box('X', true)$$, 'permission denied');
+select test.expect_error($$select * from public.machine_incidents$$, 'permission denied');
 reset role;
+
+-- el registro de incidentes no se borra
+select test.expect_error($$delete from public.machine_incidents$$, 'IMMUTABLE_HISTORY');
 
 rollback;
 \echo ===== TODAS LAS PRUEBAS PASARON =====

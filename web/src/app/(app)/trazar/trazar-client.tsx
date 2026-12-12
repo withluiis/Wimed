@@ -3,8 +3,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Elapsed } from "@/components/elapsed";
 import { CheckCircleIcon, ClockIcon, MachineIcon, MapPinIcon, SearchIcon } from "@/components/icons";
+import { HeldBoxNotice } from "@/components/held-box-notice";
 import { QrScanner } from "@/components/qr-scanner";
-import { Badge, Card, EmptyState, KindBadge, StatusBadge, UrgentBadge, inputClass } from "@/components/ui";
+import { Badge, Card, EmptyState, HeldBadge, KindBadge, StatusBadge, UrgentBadge, inputClass } from "@/components/ui";
 import { ACTION_LABELS, MACHINE_TYPE_LABELS } from "@/lib/labels";
 import { parseScannedCode } from "@/lib/code";
 import { friendlyError } from "@/lib/errors";
@@ -131,7 +132,7 @@ export function TrazarClient() {
                     <span className="block truncate text-sm font-semibold text-slate-900"><span className="font-mono text-xs text-brand-700">{b.id}</span> {b.name}</span>
                     <span className="block truncate text-xs text-slate-500">{b.location_name ?? "Sin ubicación"}</span>
                   </span>
-                  {b.is_urgent && <UrgentBadge />}
+                  <span className="flex shrink-0 items-center gap-1">{b.is_urgent && <UrgentBadge />}{b.held_incident_id && <HeldBadge />}</span>
                 </button>
               </li>
             ))}
@@ -163,10 +164,13 @@ function BoxTrace({ d }: { d: Detail }) {
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <StatusBadge status={box.effective_status} />
           {box.is_urgent && <UrgentBadge />}
+          {box.held_incident_id && <HeldBadge />}
           {box.ownership === "external" && <Badge tone="indigo">Externa{box.provider_name ? ` · ${box.provider_name}` : ""}</Badge>}
           {!box.is_operational && <Badge tone="red">No operativa</Badge>}
         </div>
       </div>
+
+      <HeldBoxNotice box={box} actions={false} />
 
       <dl className="grid gap-2 sm:grid-cols-2">
         <Fact icon={<MapPinIcon width={16} height={16} />} label="Ubicación actual">

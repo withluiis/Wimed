@@ -1,4 +1,4 @@
-import type { EffectiveStatus, LocationKind, MachineStatus, MachineType, MovementAction, Role } from "./types";
+import type { EffectiveStatus, IncidentKind, IncidentOutcome, LocationKind, MachineStatus, MachineType, MovementAction, Role } from "./types";
 
 export type Tone = "green" | "amber" | "red" | "blue" | "indigo" | "violet" | "teal" | "slate" | "orange";
 
@@ -95,6 +95,21 @@ export const ACTION_LABELS: Record<MovementAction, string> = {
   urgent_on: "Marcada URGENTE",
   urgent_off: "Urgencia retirada",
   return_to_provider: "Devuelta al proveedor",
+  hold: "Retenida por incidente",
+  hold_release: "Retención levantada",
+};
+
+export const INCIDENT_KIND_LABELS: Record<IncidentKind, string> = {
+  cycle_failure: "Ciclo fallido",
+  indicator_failure: "Falla de indicador (químico o biológico)",
+  mechanical: "Falla mecánica o eléctrica",
+  other: "Otro problema",
+};
+
+export const INCIDENT_OUTCOME_LABELS: Record<IncidentOutcome, { label: string; hint: string; tone: Tone }> = {
+  operational: { label: "Operativo", hint: "El equipo vuelve a quedar disponible.", tone: "green" },
+  maintenance: { label: "A mantención", hint: "Queda en mantención hasta que lo dejes disponible.", tone: "slate" },
+  out_of_service: { label: "Fuera de servicio", hint: "No se usa hasta nuevo aviso.", tone: "slate" },
 };
 
 /** Dominio de correo autorizado para registrarse (la base de datos lo exige de todas formas). */

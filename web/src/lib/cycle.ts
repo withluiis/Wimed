@@ -32,8 +32,9 @@ export function cycleInfo(m: Pick<MachineOverview, "status" | "cycle_started_at"
   return { phase: remainingMs <= 0 ? "awaiting" : "running", remainingMs, progress, endMs, startMs };
 }
 
-/** Etiqueta y color del equipo: verde disponible, azul en proceso, amarillo pendiente de confirmar, gris mantención. */
+/** Etiqueta y color del equipo: verde disponible, azul en proceso, amarillo pendiente de confirmar, gris mantención, rojo bloqueado por incidente. */
 export function machineDisplay(m: MachineOverview, now: number | null): { label: string; tone: Tone; awaiting: boolean } {
+  if (m.blocked) return { label: "Bloqueado", tone: "red", awaiting: false };
   const info = cycleInfo(m, now);
   if (info.phase === "awaiting") return { label: "Pendiente de confirmar", tone: "amber", awaiting: true };
   const meta = MACHINE_STATUS_META[m.status];

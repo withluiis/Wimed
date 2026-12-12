@@ -129,7 +129,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: SP }
 }
 
 function Flags({ m }: { m: MovementRow }) {
-  const tone = (a: MovementAction) => (a === "correction" ? "amber" : a === "urgent_on" ? "red" : "slate");
+  const tone = (a: MovementAction) => (a === "correction" ? "amber" : a === "urgent_on" || a === "hold" ? "red" : "slate");
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
       <Badge tone={tone(m.action)}>{ACTION_LABELS[m.action]}</Badge>

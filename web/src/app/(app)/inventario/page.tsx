@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageHeader, ButtonLink, Card, EmptyState, UrgentBadge, StatusBadge, Badge, inputClass, Button } from "@/components/ui";
+import { PageHeader, ButtonLink, Card, EmptyState, UrgentBadge, StatusBadge, Badge, HeldBadge, inputClass, Button } from "@/components/ui";
 import { BoxSummary } from "@/components/box-summary";
 import { ExpiryText } from "@/components/box-summary";
 import { PlusIcon, PrinterIcon } from "@/components/icons";
@@ -18,7 +18,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: SP
   const { supabase, profile } = await requireActive();
   const filters: InstrumentFilters = {
     q: first(sp.q), loc: first(sp.loc), status: first(sp.status), own: first(sp.own),
-    provider: first(sp.provider), spec: first(sp.spec), urgent: first(sp.urgent),
+    provider: first(sp.provider), spec: first(sp.spec), urgent: first(sp.urgent), held: first(sp.held),
   };
   const page = Math.max(1, Number(first(sp.page)) || 1);
   const from = (page - 1) * PAGE_SIZE;
@@ -83,6 +83,9 @@ export default async function InventoryPage({ searchParams }: { searchParams: SP
           <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
             <input type="checkbox" name="urgent" value="1" defaultChecked={filters.urgent === "1"} className="h-5 w-5 rounded text-red-600" /> Solo urgentes
           </label>
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+            <input type="checkbox" name="held" value="1" defaultChecked={filters.held === "1"} className="h-5 w-5 rounded text-red-600" /> Solo retenidas por incidente
+          </label>
           <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
             <Button type="submit">Filtrar</Button>
             <ButtonLink href="/inventario" variant="ghost">Limpiar</ButtonLink>
@@ -102,14 +105,14 @@ export default async function InventoryPage({ searchParams }: { searchParams: SP
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {rows.map((b) => (
-                  <tr key={b.id} className={b.is_urgent ? "bg-red-50/60" : "hover:bg-slate-50"}>
+                  <tr key={b.id} className={b.is_urgent || b.held_incident_id ? "bg-red-50/60" : "hover:bg-slate-50"}>
                     <td className="px-4 py-2.5 font-mono text-xs font-bold text-brand-800"><Link href={`/inventario/${encodeURIComponent(b.id)}`} className="hover:underline">{b.id}</Link></td>
                     <td className="px-4 py-2.5">
                       <span className="font-medium text-slate-900">{b.name}</span>
                       <span className="block text-xs text-slate-500">{b.specialty}{b.ownership === "external" ? ` · Externa: ${b.provider_name}` : ""}</span>
                     </td>
                     <td className="px-4 py-2.5">{b.location_name ?? "—"}{b.in_machine_name && <span className="block text-xs text-violet-700">en {b.in_machine_name}</span>}</td>
-                    <td className="px-4 py-2.5"><div className="flex flex-wrap items-center gap-1"><StatusBadge status={b.effective_status} />{b.is_urgent && <UrgentBadge />}{!b.is_operational && <Badge tone="red">No operativa</Badge>}</div></td>
+                    <td className="px-4 py-2.5"><div className="flex flex-wrap items-center gap-1"><StatusBadge status={b.effective_status} />{b.is_urgent && <UrgentBadge />}{b.held_incident_id && <HeldBadge />}{!b.is_operational && <Badge tone="red">No operativa</Badge>}</div></td>
                     <td className="px-4 py-2.5"><ExpiryText box={b} /></td>
                   </tr>
                 ))}
@@ -119,7 +122,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: SP
           {/* Tarjetas (teléfono) */}
           <ul className="space-y-2 md:hidden">
             {rows.map((b) => (
-              <li key={b.id}><Card className={`p-3.5 ${b.is_urgent ? "ring-2 ring-red-400" : ""}`}><BoxSummary box={b} href={`/inventario/${encodeURIComponent(b.id)}`} /></Card></li>
+              <li key={b.id}><Card className={`p-3.5 ${b.is_urgent || b.held_incident_id ? "ring-2 ring-red-400" : ""}`}><BoxSummary box={b} href={`/inventario/${encodeURIComponent(b.id)}`} /></Card></li>
             ))}
           </ul>
         </>
