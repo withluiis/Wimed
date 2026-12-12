@@ -22,7 +22,7 @@ const SIZES: Record<Size, string> = {
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string) {
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition select-none",
+    "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition select-none active:scale-[.98]",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
     "disabled:cursor-not-allowed disabled:opacity-50",
     VARIANTS[variant], SIZES[size], extra,
@@ -57,7 +57,7 @@ export function Spinner({ className }: { className?: string }) {
 
 export function Card({ className, children, ...rest }: ComponentProps<"section">) {
   return (
-    <section className={cn("rounded-xl bg-card shadow-sm ring-1 ring-slate-200", className)} {...rest}>
+    <section className={cn("rounded-xl bg-card shadow-sm ring-1 ring-slate-200/80", className)} {...rest}>
       {children}
     </section>
   );
@@ -129,10 +129,10 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 
 export function Alert({ tone = "red", children }: { tone?: "red" | "amber" | "green" | "blue"; children: ReactNode }) {
   const map = {
-    red: "bg-red-50 text-red-800 ring-red-200",
-    amber: "bg-amber-50 text-amber-900 ring-amber-200",
-    green: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-    blue: "bg-sky-50 text-sky-900 ring-sky-200",
+    red: "bg-red-500/10 text-red-800 ring-red-500/30",
+    amber: "bg-amber-500/10 text-amber-900 ring-amber-500/30",
+    green: "bg-emerald-500/10 text-emerald-800 ring-emerald-500/30",
+    blue: "bg-sky-500/10 text-sky-900 ring-sky-500/30",
   };
   return <div role="alert" className={cn("rounded-lg px-3.5 py-2.5 text-sm ring-1", map[tone])}>{children}</div>;
 }

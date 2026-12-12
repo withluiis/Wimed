@@ -2,16 +2,30 @@ import type { EffectiveStatus, LocationKind, MachineStatus, MachineType, Movemen
 
 export type Tone = "green" | "amber" | "red" | "blue" | "indigo" | "violet" | "teal" | "slate" | "orange";
 
+/** Pastillas discretas: fondo apenas teñido, texto y borde del color (sin recuadros saturados). */
 export const TONE_CLASSES: Record<Tone, string> = {
-  green: "bg-emerald-50 text-emerald-800 ring-emerald-600/20",
-  amber: "bg-amber-50 text-amber-900 ring-amber-600/25",
-  red: "bg-red-50 text-red-800 ring-red-600/25",
-  blue: "bg-sky-50 text-sky-800 ring-sky-600/20",
-  indigo: "bg-indigo-50 text-indigo-800 ring-indigo-600/20",
-  violet: "bg-violet-50 text-violet-800 ring-violet-600/20",
-  teal: "bg-brand-50 text-brand-800 ring-brand-600/20",
-  slate: "bg-slate-100 text-slate-700 ring-slate-500/20",
-  orange: "bg-orange-50 text-orange-800 ring-orange-600/25",
+  green: "bg-emerald-500/10 text-emerald-700 ring-emerald-500/25",
+  amber: "bg-amber-500/10 text-amber-800 ring-amber-500/25",
+  red: "bg-red-500/10 text-red-700 ring-red-500/25",
+  blue: "bg-sky-500/10 text-sky-700 ring-sky-500/25",
+  indigo: "bg-indigo-500/10 text-indigo-700 ring-indigo-500/25",
+  violet: "bg-violet-500/10 text-violet-700 ring-violet-500/25",
+  teal: "bg-brand-500/10 text-brand-700 ring-brand-500/25",
+  slate: "bg-slate-500/10 text-slate-700 ring-slate-500/25",
+  orange: "bg-orange-500/10 text-orange-700 ring-orange-500/25",
+};
+
+/** Acentos para tarjetas oscuras uniformes (punto de color y texto del indicador). */
+export const TONE_ACCENT: Record<Tone, { dot: string; text: string; bar: string }> = {
+  green: { dot: "bg-emerald-500", text: "text-emerald-700", bar: "bg-emerald-500" },
+  amber: { dot: "bg-amber-500", text: "text-amber-700", bar: "bg-amber-500" },
+  red: { dot: "bg-red-500", text: "text-red-700", bar: "bg-red-500" },
+  blue: { dot: "bg-sky-500", text: "text-sky-700", bar: "bg-sky-500" },
+  indigo: { dot: "bg-indigo-500", text: "text-indigo-700", bar: "bg-indigo-500" },
+  violet: { dot: "bg-violet-500", text: "text-violet-700", bar: "bg-violet-500" },
+  teal: { dot: "bg-brand-500", text: "text-brand-700", bar: "bg-brand-500" },
+  slate: { dot: "bg-slate-500", text: "text-slate-600", bar: "bg-slate-500" },
+  orange: { dot: "bg-orange-500", text: "text-orange-700", bar: "bg-orange-500" },
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -66,8 +80,8 @@ export const LOADABLE: MachineType[] = ["autoclave", "peroxide", "washer", "ultr
 
 export const MACHINE_STATUS_META: Record<MachineStatus, { label: string; tone: Tone }> = {
   available: { label: "Disponible", tone: "green" },
-  in_use: { label: "En uso", tone: "violet" },
-  maintenance: { label: "En mantención", tone: "amber" },
+  in_use: { label: "En proceso", tone: "blue" },
+  maintenance: { label: "En mantención", tone: "slate" },
   out_of_service: { label: "Fuera de servicio", tone: "slate" },
 };
 

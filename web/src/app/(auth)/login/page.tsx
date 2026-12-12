@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Button, Field, inputClass } from "@/components/ui";
+import { authInputClass, IconField, PasswordField } from "@/components/auth-fields";
+import { MailIcon } from "@/components/icons";
+import { Alert, Button } from "@/components/ui";
 import { friendlyError } from "@/lib/errors";
 import { getSupabase } from "@/lib/supabase/client";
 
@@ -29,15 +31,13 @@ export default function LoginPage() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <h2 className="text-xl font-bold text-slate-900">Ingresar</h2>
+      <h2 className="text-xl font-bold tracking-tight text-slate-900">Iniciar sesión</h2>
       {error && <Alert>{error}</Alert>}
-      <Field label="Correo">
-        <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
-      </Field>
-      <Field label="Contraseña">
-        <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
-      </Field>
-      <Button type="submit" size="lg" className="w-full" loading={loading}>Ingresar</Button>
+      <IconField label="Correo" icon={MailIcon}>
+        <input type="email" required autoComplete="email" inputMode="email" placeholder="nombre@redsalud.cl" value={email} onChange={(e) => setEmail(e.target.value)} className={authInputClass} />
+      </IconField>
+      <PasswordField required autoComplete="current-password" placeholder="Tu contraseña" value={password} onChange={(e) => setPassword(e.target.value)} />
+      <Button type="submit" size="lg" className="btn-aqua w-full" loading={loading}>Iniciar sesión</Button>
       <p className="text-center text-sm text-slate-600">
         ¿No tienes cuenta? <Link href="/registro" className="font-semibold text-brand-700 hover:underline">Solicitar acceso</Link>
       </p>

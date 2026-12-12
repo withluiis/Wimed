@@ -12,13 +12,13 @@ const GROUPS: Array<{ title: string; kinds: LocationKind[] }> = [
 ];
 
 const TONE_BTN: Record<string, string> = {
-  orange: "border-orange-300 bg-orange-50 text-orange-900 hover:bg-orange-100",
-  blue: "border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100",
-  indigo: "border-indigo-300 bg-indigo-50 text-indigo-900 hover:bg-indigo-100",
-  violet: "border-violet-300 bg-violet-50 text-violet-900 hover:bg-violet-100",
-  green: "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100",
-  teal: "border-brand-300 bg-brand-50 text-brand-900 hover:bg-brand-100",
-  slate: "border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100",
+  orange: "border-l-orange-500",
+  blue: "border-l-sky-500",
+  indigo: "border-l-indigo-500",
+  violet: "border-l-violet-500",
+  green: "border-l-emerald-500",
+  teal: "border-l-brand-500",
+  slate: "border-l-slate-500",
 };
 
 /** Botones grandes (táctiles) para elegir el lugar de destino. */
@@ -57,7 +57,7 @@ export function DestinationPicker({ locations, role, currentId, selectedId, onPi
                   onClick={() => onPick(l)}
                   title={!allowed ? "Tu perfil no puede dejar cajas aquí" : here ? "La caja ya está aquí" : undefined}
                   className={cn(
-                    "min-h-14 rounded-xl border px-3 py-2.5 text-left text-sm font-semibold leading-tight transition",
+                    "min-h-14 rounded-xl border border-l-4 border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-sm font-semibold leading-tight text-slate-800 transition hover:bg-slate-100 active:scale-[.98]",
                     TONE_BTN[tone],
                     selected && "ring-4 ring-brand-500/50",
                     (here || !allowed) && "cursor-not-allowed opacity-40",

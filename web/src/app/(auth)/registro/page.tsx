@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Button, Field, inputClass } from "@/components/ui";
+import { authInputClass, IconField, PasswordField } from "@/components/auth-fields";
+import { BadgeIcon, MailIcon, UserIcon } from "@/components/icons";
+import { Alert, Button } from "@/components/ui";
 import { friendlyError } from "@/lib/errors";
 import { ALLOWED_EMAIL_DOMAIN, ROLE_LABELS, SIGNUP_ROLES } from "@/lib/labels";
 import { getSupabase } from "@/lib/supabase/client";
@@ -67,21 +69,19 @@ export default function RegisterPage() {
     <form onSubmit={onSubmit} className="space-y-4">
       <h2 className="text-xl font-bold text-slate-900">Solicitar acceso</h2>
       {error && <Alert>{error}</Alert>}
-      <Field label="Nombre completo">
-        <input required minLength={2} maxLength={120} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} className={inputClass} />
-      </Field>
-      <Field label="Correo institucional" hint={`Debe terminar en @${ALLOWED_EMAIL_DOMAIN}.`}>
-        <input type="email" required autoComplete="email" placeholder={`nombre@${ALLOWED_EMAIL_DOMAIN}`} value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
-      </Field>
-      <Field label="Contraseña" hint="Mínimo 8 caracteres.">
-        <input type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
-      </Field>
-      <Field label="Cargo" hint="Un administrador confirmará tu perfil.">
-        <select value={role} onChange={(e) => setRole(e.target.value as Role)} className={inputClass}>
+      <IconField label="Nombre completo" icon={UserIcon}>
+        <input required minLength={2} maxLength={120} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} className={authInputClass} />
+      </IconField>
+      <IconField label="Correo institucional" icon={MailIcon} hint={`Debe terminar en @${ALLOWED_EMAIL_DOMAIN}.`}>
+        <input type="email" required autoComplete="email" inputMode="email" placeholder={`nombre@${ALLOWED_EMAIL_DOMAIN}`} value={email} onChange={(e) => setEmail(e.target.value)} className={authInputClass} />
+      </IconField>
+      <PasswordField required minLength={8} autoComplete="new-password" hint="Mínimo 8 caracteres." value={password} onChange={(e) => setPassword(e.target.value)} />
+      <IconField label="Cargo" icon={BadgeIcon} hint="Un administrador confirmará tu perfil.">
+        <select value={role} onChange={(e) => setRole(e.target.value as Role)} className={authInputClass}>
           {SIGNUP_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
         </select>
-      </Field>
-      <Button type="submit" size="lg" className="w-full" loading={loading}>Enviar solicitud</Button>
+      </IconField>
+      <Button type="submit" size="lg" className="btn-aqua w-full" loading={loading}>Enviar solicitud</Button>
       <p className="text-center text-sm text-slate-600">
         ¿Ya tienes cuenta? <Link href="/login" className="font-semibold text-brand-700 hover:underline">Ingresar</Link>
       </p>

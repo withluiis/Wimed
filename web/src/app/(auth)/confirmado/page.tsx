@@ -26,7 +26,7 @@ export default function ConfirmedPage() {
           Si no, vuelve a solicitar acceso o avisa al administrador.
         </p>
         <div className="flex flex-col gap-2">
-          <ButtonLink href="/login" size="lg" className="w-full">Ir a ingresar</ButtonLink>
+          <ButtonLink href="/login" size="lg" className="btn-aqua w-full">Ir a iniciar sesión</ButtonLink>
           <Link href="/registro" className="text-sm font-semibold text-brand-700 hover:underline">Solicitar acceso de nuevo</Link>
         </div>
       </div>
@@ -35,12 +35,12 @@ export default function ConfirmedPage() {
 
   return (
     <div className="space-y-4 text-center">
-      <h2 className="text-xl font-bold text-slate-900">¡Correo confirmado!</h2>
+      <h2 className="text-xl font-bold tracking-tight text-slate-900">¡Correo confirmado!</h2>
       <p className="text-sm text-slate-600">
         Tu solicitud quedó registrada. Un administrador revisará que perteneces al personal autorizado y activará tu cuenta.
         Cuando lo haga podrás ingresar con tu correo y contraseña.
       </p>
-      <ButtonLink href="/login" size="lg" className="w-full">Ir a ingresar</ButtonLink>
+      <ButtonLink href="/login" size="lg" className="btn-aqua w-full">Ir a iniciar sesión</ButtonLink>
     </div>
   );
 }

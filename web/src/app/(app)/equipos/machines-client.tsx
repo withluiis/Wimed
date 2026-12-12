@@ -13,7 +13,7 @@ import { Alert, Badge, Button, Card, EmptyState, Field, UrgentBadge, inputClass 
 import { CODE_PATTERN, parseScannedCode } from "@/lib/code";
 import { friendlyError } from "@/lib/errors";
 import { isStaff } from "@/lib/flow";
-import { LOADABLE, MACHINE_STATUS_META, MACHINE_TYPES, MACHINE_TYPE_LABELS } from "@/lib/labels";
+import { LOADABLE, MACHINE_STATUS_META, MACHINE_TYPES, MACHINE_TYPE_LABELS, TONE_ACCENT } from "@/lib/labels";
 import { getSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { AppLocation, InstrumentOverview, LocationKind, MachineOverview, MachineType } from "@/lib/types";
@@ -37,6 +37,8 @@ export function MachinesBoard({ machines, items }: { machines: MachineOverview[]
   const staff = isStaff(profile.role);
   const [dlg, setDlg] = useState<Dlg>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // En el celular las máquinas son fichas compactas; al tocar una se abre su detalle (cajas dentro).
+  const [pickedId, setPickedId] = useState<string | null>(null);
 
   const byType = useMemo(
     () => MACHINE_TYPES.map((t) => ({ type: t, list: machines.filter((m) => m.type === t) })).filter((g) => g.list.length),
@@ -57,17 +59,68 @@ export function MachinesBoard({ machines, items }: { machines: MachineOverview[]
     router.refresh();
   }
 
+  const defaultId = machines.find((m) => m.status === "in_use")?.id ?? null;
+  const activeId = pickedId === null ? defaultId : pickedId || null;
+  const activeMachine = machines.find((m) => m.id === activeId) ?? null;
+
+  function renderCard(m: MachineOverview) {
+    const inside = m.cycle_id ? itemsByCycle.get(m.cycle_id) ?? [] : [];
+    const st = MACHINE_STATUS_META[m.status];
+    const loadable = LOADABLE.includes(m.type);
+    return (
+      <Card key={m.id} className={cn("relative flex min-w-0 flex-col overflow-hidden p-4 pl-5", m.status === "in_use" && "ring-sky-500/50")}>
+        <span className={cn("absolute inset-y-0 left-0 w-1", TONE_ACCENT[st.tone].bar)} aria-hidden />
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold text-slate-900">{m.name}</h2>
+            <p className="text-xs text-slate-500">{MACHINE_TYPE_LABELS[m.type].one}</p>
+          </div>
+          <Badge tone={st.tone}>{st.label}</Badge>
+        </div>
+
+        {m.status === "in_use" && (
+          <div className="mt-3 flex-1 space-y-2">
+            <p className="text-xs text-slate-600">
+              Ciclo iniciado hace <strong><Elapsed since={m.cycle_started_at} /></strong>
+              {m.cycle_started_by && <> por {m.cycle_started_by}</>}{m.cycle_program && <> · {m.cycle_program}</>}
+            </p>
+            <ul className="divide-y divide-slate-100 rounded-lg ring-1 ring-slate-200">
+              {inside.map((i) => (
+                <li key={i.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+                  <span className="min-w-0 truncate"><span className="font-mono text-xs font-bold text-brand-800">{i.id}</span> {i.name}</span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    {i.is_urgent && <UrgentBadge />}
+                    {staff && <button type="button" className="text-xs font-semibold text-red-700 hover:underline" onClick={() => setDlg({ kind: "remove", machine: m, item: i })}>Retirar</button>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {staff && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {m.status === "available" && loadable && <Button size="sm" onClick={() => setDlg({ kind: "load", machine: m })}>Cargar cajas</Button>}
+            {m.status === "available" && <Button size="sm" variant="secondary" loading={busyId === m.id} onClick={() => setStatus(m, "maintenance")}>Mantención</Button>}
+            {m.status === "in_use" && <Button size="sm" variant="success" onClick={() => setDlg({ kind: "finish", machine: m, items: inside })}>Finalizar ciclo</Button>}
+            {(m.status === "maintenance" || m.status === "out_of_service") && <Button size="sm" loading={busyId === m.id} onClick={() => setStatus(m, "available")}>Dejar disponible</Button>}
+          </div>
+        )}
+      </Card>
+    );
+  }
+
   return (
     <>
       {byType.length > 0 && (
-        <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="mb-4 grid grid-cols-3 gap-2 md:gap-3">
           {byType.map(({ type, list }) => {
             const free = list.filter((m) => m.status === "available").length;
             return (
-              <Card key={type} className="p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{MACHINE_TYPE_LABELS[type].many}</p>
-                <p className="mt-1 text-3xl font-extrabold tabular-nums text-slate-900">{free}<span className="text-lg font-semibold text-slate-400"> / {list.length}</span></p>
-                <p className="text-xs text-slate-600">{free === 1 ? "disponible" : "disponibles"}</p>
+              <Card key={type} className="p-3 md:p-4">
+                <p className="text-[10px] font-semibold uppercase leading-tight tracking-wide text-slate-500 md:text-xs">{MACHINE_TYPE_LABELS[type].many}</p>
+                <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900 md:text-3xl">{free}<span className="text-base font-semibold text-slate-400 md:text-lg"> / {list.length}</span></p>
+                <p className="text-[11px] text-slate-600 md:text-xs">{free === 1 ? "disponible" : "disponibles"}</p>
               </Card>
             );
           })}
@@ -83,53 +136,40 @@ export function MachinesBoard({ machines, items }: { machines: MachineOverview[]
           {staff ? "Agrega los autoclaves, lavadoras y esterilizadores reales del centro." : "Un administrador o el personal de esterilización debe registrarlos."}
         </EmptyState>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {machines.map((m) => {
-            const inside = m.cycle_id ? itemsByCycle.get(m.cycle_id) ?? [] : [];
-            const st = MACHINE_STATUS_META[m.status];
-            const loadable = LOADABLE.includes(m.type);
-            return (
-              <Card key={m.id} className={cn("flex min-w-0 flex-col p-4", m.status === "in_use" && "ring-2 ring-violet-300")}>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h2 className="text-lg font-bold text-slate-900">{m.name}</h2>
-                    <p className="text-xs text-slate-500">{MACHINE_TYPE_LABELS[m.type].one}</p>
-                  </div>
-                  <Badge tone={st.tone}>{st.label}</Badge>
-                </div>
+        <>
+          {/* Computador y tablet: todas las tarjetas con su detalle */}
+          <div className="hidden gap-4 md:grid md:grid-cols-2 xl:grid-cols-3">{machines.map((m) => renderCard(m))}</div>
 
-                {m.status === "in_use" && (
-                  <div className="mt-3 flex-1 space-y-2">
-                    <p className="text-xs text-slate-600">
-                      Ciclo iniciado hace <strong><Elapsed since={m.cycle_started_at} /></strong>
-                      {m.cycle_started_by && <> por {m.cycle_started_by}</>}{m.cycle_program && <> · {m.cycle_program}</>}
-                    </p>
-                    <ul className="divide-y divide-slate-100 rounded-lg ring-1 ring-slate-200">
-                      {inside.map((i) => (
-                        <li key={i.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
-                          <span className="min-w-0 truncate"><span className="font-mono text-xs font-bold text-brand-800">{i.id}</span> {i.name}</span>
-                          <span className="flex shrink-0 items-center gap-2">
-                            {i.is_urgent && <UrgentBadge />}
-                            {staff && <button type="button" className="text-xs font-semibold text-red-700 hover:underline" onClick={() => setDlg({ kind: "remove", machine: m, item: i })}>Retirar</button>}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {staff && (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {m.status === "available" && loadable && <Button size="sm" onClick={() => setDlg({ kind: "load", machine: m })}>Cargar cajas</Button>}
-                    {m.status === "available" && <Button size="sm" variant="secondary" loading={busyId === m.id} onClick={() => setStatus(m, "maintenance")}>Mantención</Button>}
-                    {m.status === "in_use" && <Button size="sm" variant="success" onClick={() => setDlg({ kind: "finish", machine: m, items: inside })}>Finalizar ciclo</Button>}
-                    {(m.status === "maintenance" || m.status === "out_of_service") && <Button size="sm" loading={busyId === m.id} onClick={() => setStatus(m, "available")}>Dejar disponible</Button>}
-                  </div>
-                )}
-              </Card>
-            );
-          })}
-        </div>
+          {/* Teléfono: fichas compactas de 2 columnas y detalle de la elegida */}
+          <div className="md:hidden">
+            <ul className="grid grid-cols-2 gap-2">
+              {machines.map((m) => {
+                const st = MACHINE_STATUS_META[m.status];
+                const accent = TONE_ACCENT[st.tone];
+                const open = activeId === m.id;
+                return (
+                  <li key={m.id}>
+                    <button
+                      type="button"
+                      onClick={() => setPickedId(open ? "" : m.id)}
+                      aria-expanded={open}
+                      className={cn("relative block w-full overflow-hidden rounded-xl bg-card p-3 pl-4 text-left ring-1 active:scale-[.98]", open ? "ring-brand-500" : "ring-slate-200/80")}
+                    >
+                      <span className={cn("absolute inset-y-0 left-0 w-1", accent.bar)} aria-hidden />
+                      <p className="truncate text-sm font-bold text-slate-900">{m.name}</p>
+                      <p className="truncate text-[11px] text-slate-500">{MACHINE_TYPE_LABELS[m.type].one}</p>
+                      <p className={cn("mt-1.5 text-xs font-semibold", accent.text)}>{st.label}</p>
+                      <p className="text-[11px] text-slate-500">
+                        {m.status === "in_use" ? <>{m.items_count} caja{Number(m.items_count) === 1 ? "" : "s"} · <Elapsed since={m.cycle_started_at} /></> : "Sin carga"}
+                      </p>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {activeMachine && <div className="mt-3">{renderCard(activeMachine)}</div>}
+          </div>
+        </>
       )}
 
       {dlg?.kind === "load" && <LoadDialog machine={dlg.machine} onClose={() => setDlg(null)} />}

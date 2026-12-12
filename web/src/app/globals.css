@@ -108,7 +108,7 @@
   --color-indigo-800: #c7d2fe;
   --color-indigo-900: #e0e7ff;
   --color-indigo-950: #eef2ff;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -347,3 +347,67 @@ input, select, textarea { font-size: 16px; }
   .label-small { border: 0; page-break-after: always; margin: 0; }
   main { padding: 0 !important; margin: 0 !important; }
 }
+
+
+/* ===================== Microanimaciones y utilidades de la interfaz ===================== */
+@keyframes wimed-rise { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
+.rise { animation: wimed-rise .55s cubic-bezier(.2, .7, .2, 1) both; }
+.lift { transition: transform .18s ease, border-color .18s ease, background-color .18s ease, box-shadow .18s ease; }
+.lift:hover { transform: translate3d(0, -1px, 0); }
+.lift:active { transform: scale(.985); }
+
+/* ===================== Inicio de sesión: ambiente ===================== */
+.auth-bg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0;
+  background: radial-gradient(120% 70% at 50% -10%, #0e2f3f 0%, #0a1426 55%, var(--color-page) 100%); }
+.bubble { position: absolute; border-radius: 9999px; will-change: transform; }
+/* Fondo: grandes, difusas y lentas */
+.bubble-a { width: 56vmax; height: 56vmax; left: -18vmax; top: -22vmax;
+  background: radial-gradient(circle at 40% 40%, rgba(34, 211, 238, .42), rgba(34, 211, 238, 0) 66%); animation: drift-a 52s ease-in-out infinite alternate; }
+.bubble-b { width: 48vmax; height: 48vmax; right: -16vmax; top: 4vh;
+  background: radial-gradient(circle at 45% 45%, rgba(16, 185, 129, .34), rgba(16, 185, 129, 0) 66%); animation: drift-b 64s ease-in-out infinite alternate; }
+.bubble-c { width: 44vmax; height: 44vmax; left: 2vw; bottom: -22vmax;
+  background: radial-gradient(circle at 50% 40%, rgba(59, 130, 246, .36), rgba(59, 130, 246, 0) 66%); animation: drift-c 58s ease-in-out infinite alternate; }
+/* Medio plano: burbujas translúcidas con borde suave */
+.bubble-d { width: 20vmax; height: 20vmax; right: 14vw; bottom: 10vh;
+  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, .16), rgba(45, 212, 191, .10) 45%, rgba(45, 212, 191, .02) 72%);
+  box-shadow: inset 0 0 30px rgba(255, 255, 255, .06), 0 0 60px rgba(45, 212, 191, .10); border: 1px solid rgba(255, 255, 255, .08);
+  animation: drift-d 40s ease-in-out infinite alternate; }
+.bubble-e { width: 11vmax; height: 11vmax; left: 12vw; top: 22vh;
+  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, .20), rgba(34, 211, 238, .12) 48%, rgba(34, 211, 238, .02) 72%);
+  box-shadow: inset 0 0 22px rgba(255, 255, 255, .07), 0 0 40px rgba(34, 211, 238, .14); border: 1px solid rgba(255, 255, 255, .10);
+  animation: drift-e 34s ease-in-out infinite alternate; }
+.bubble-f { width: 7vmax; height: 7vmax; right: 24vw; top: 14vh;
+  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, .22), rgba(74, 222, 128, .12) 50%, rgba(74, 222, 128, .02) 74%);
+  box-shadow: inset 0 0 16px rgba(255, 255, 255, .08), 0 0 30px rgba(74, 222, 128, .14); border: 1px solid rgba(255, 255, 255, .10);
+  animation: drift-f 29s ease-in-out infinite alternate; }
+@keyframes drift-a { 0% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(7vw, 6vh, 0) scale(1.08); } 100% { transform: translate3d(3vw, 12vh, 0) scale(.96); } }
+@keyframes drift-b { 0% { transform: translate3d(0, 0, 0) scale(1); } 45% { transform: translate3d(-8vw, 9vh, 0) scale(1.1); } 100% { transform: translate3d(-3vw, -6vh, 0) scale(.94); } }
+@keyframes drift-c { 0% { transform: translate3d(0, 0, 0) scale(1); } 55% { transform: translate3d(9vw, -8vh, 0) scale(1.06); } 100% { transform: translate3d(-4vw, -3vh, 0) scale(1.1); } }
+@keyframes drift-d { 0% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(-6vw, -9vh, 0) scale(1.07); } 100% { transform: translate3d(3vw, -4vh, 0) scale(.95); } }
+@keyframes drift-e { 0% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(5vw, 10vh, 0) scale(1.1); } 100% { transform: translate3d(-2vw, 5vh, 0) scale(.92); } }
+@keyframes drift-f { 0% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(-4vw, 8vh, 0) scale(.9); } 100% { transform: translate3d(2vw, 14vh, 0) scale(1.12); } }
+@media (max-width: 640px) { .bubble-e, .bubble-f { display: none; } .bubble-d { width: 36vmax; height: 36vmax; } }
+
+.logo-halo { position: absolute; inset: -42px; border-radius: 9999px; pointer-events: none;
+  background: radial-gradient(circle, rgba(34, 211, 238, .50) 0%, rgba(74, 222, 128, .24) 42%, rgba(34, 211, 238, 0) 70%);
+  animation: halo 7s ease-in-out infinite; }
+@keyframes halo { 0%, 100% { opacity: .75; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.06); } }
+
+/* Cristal esmerilado */
+.glass { background: linear-gradient(180deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .035));
+  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, .13);
+  box-shadow: 0 18px 50px -18px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .12); border-radius: 1.25rem; }
+.auth-glass input, .auth-glass select { background-color: rgba(8, 14, 28, .45); --tw-ring-color: rgba(255, 255, 255, .14); }
+.auth-glass input:focus, .auth-glass select:focus { background-color: rgba(8, 14, 28, .6); --tw-ring-color: #22d3ee; }
+.auth-glass input:-webkit-autofill { -webkit-text-fill-color: #e8eefa; box-shadow: 0 0 0 40px #0c1a2c inset; }
+.btn-aqua { background-image: linear-gradient(100deg, #0b7f98 0%, #0a8a8a 52%, #0a8f6c 100%);
+  box-shadow: 0 10px 28px -10px rgba(34, 211, 238, .55); transition: filter .18s ease, transform .18s ease, box-shadow .18s ease; }
+.btn-aqua:hover { filter: brightness(1.12); box-shadow: 0 12px 32px -10px rgba(34, 211, 238, .7); }
+.btn-aqua:active { transform: scale(.985); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble, .logo-halo, .rise, .pulse-urgent { animation: none !important; }
+  .lift { transition: none; }
+}
+@media print { .auth-bg { display: none; } }
