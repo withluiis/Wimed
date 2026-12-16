@@ -29,6 +29,7 @@ supabase/
    5. `supabase/migrations/20261211000300_cycle_timing.sql` (ciclos con número, duración y hora de término)
    6. `supabase/migrations/20261211000400_seed_default_machines.sql` (3 autoclaves, 2 lavadoras y 1 STERRAD; idempotente)
    7. `supabase/migrations/20261211000500_incidents.sql` (incidentes de equipo: bloqueo, retención de cajas y evaluación)
+   8. `supabase/migrations/20261215000000_realtime_incidents.sql` (avisos de incidentes en vivo; idempotente)
 3. En *Authentication → URL Configuration* agrega tu dominio de Vercel como *Site URL* y en *Redirect URLs*.
    Deja la confirmación de correo activada.
 4. Regístrate en la app y luego ejecuta `supabase/seed/bootstrap_admin.sql` (cambia el correo) para

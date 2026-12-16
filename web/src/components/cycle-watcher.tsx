@@ -85,8 +85,10 @@ export function CycleWatcher() {
       knownBlocked.current = signature;
     };
     void load();
-    const poll = setInterval(load, 60_000);
-    const channel = supabase.channel("wimed-cycle-watcher").on("postgres_changes", { event: "*", schema: "public", table: "machine_cycles" }, () => void load());
+    const poll = setInterval(load, 60_000); // respaldo si se corta la conexión en vivo
+    const channel = supabase.channel("wimed-cycle-watcher")
+      .on("postgres_changes", { event: "*", schema: "public", table: "machine_cycles" }, () => void load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "machine_incidents" }, () => void load());
     channel.subscribe();
     return () => {
       cancelled = true;

@@ -19,7 +19,7 @@ export default async function MachinesPage() {
       <PageHeader
         title="Equipos de esterilización"
         subtitle="Autoclaves, lavadoras y esterilizadores: disponibilidad y cajas dentro de cada equipo."
-        actions={<RealtimeRefresh tables={["machines", "machine_cycles", "instruments"]} />}
+        actions={<RealtimeRefresh tables={["machines", "machine_cycles", "machine_incidents", "instruments"]} />}
       />
       <MachinesBoard machines={(machines.data ?? []) as MachineOverview[]} items={(items.data ?? []) as CycleItem[]} />
       <IncidentLog incidents={(incidents.data ?? []) as unknown as IncidentRow[]} />

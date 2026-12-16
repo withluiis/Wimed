@@ -54,7 +54,7 @@ export default async function DashboardPage() {
       <PageHeader
         title="Panel"
         subtitle={`${total} cajas en el sistema`}
-        actions={<RealtimeRefresh tables={["instruments", "movements", "machines", "machine_cycles"]} />}
+        actions={<RealtimeRefresh tables={["instruments", "movements", "machines", "machine_cycles", "machine_incidents"]} />}
       />
 
       {/* 1 · Alertas críticas: equipos bloqueados (rojo) y ciclos por confirmar (amarillo) */}
